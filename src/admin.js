@@ -1,15 +1,50 @@
-import {json,requireAdmin,uuid} from "./security.js";
-import {listUsers,createUser,setUserEnabled,deleteUser} from "./subscriptions.js";
-export async function adminApi(request,env,url) {
- if(!requireAdmin(request,env))return json({error:"Unauthorized"},401);
- if(request.method==="GET"&&url.pathname==="/api/admin/users")return json({users:await listUsers(env)});
- if(request.method==="POST"&&url.pathname==="/api/admin/users"){
-  const body=await request.json(); const name=String(body.name||"").trim().slice(0,80);
-  if(!name)return json({error:"Name is required"},400);
-  return json({user:await createUser(env,name)},201);
- }
- const m=url.pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
- if(m&&request.method==="POST"){const b=await request.json();return json({updated:await setUserEnabled(env,m[1],!!b.enabled)});}
- if(m&&request.method==="DELETE")return json({deleted:await deleteUser(env,m[1])});
- return json({error:"Not found"},404);
+import { json, requireAdmin } from "./security.js";
+import { listUsers, createUser, setUserEnabled, deleteUser } from "./subscriptions.js";
+
+async function readJson(request) {
+  try {
+    const value = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function adminApi(request, env, url, basePath) {
+  if (!requireAdmin(request, env)) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const usersPath = basePath + "/api/users";
+
+  if (request.method === "GET" && url.pathname === usersPath) {
+    return json({ users: await listUsers(env) });
+  }
+
+  if (request.method === "POST" && url.pathname === usersPath) {
+    const body = await readJson(request);
+    if (!body) return json({ error: "A valid JSON object is required" }, 400);
+    const name = String(body.name || "").trim().slice(0, 80);
+    if (!name) return json({ error: "Name is required" }, 400);
+    return json({ user: await createUser(env, name) }, 201);
+  }
+
+  const match = url.pathname.match(new RegExp(
+    "^" + usersPath.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + "/([0-9a-f-]{36})$",
+    "i"
+  ));
+
+  if (match && request.method === "POST") {
+    const body = await readJson(request);
+    if (!body || typeof body.enabled !== "boolean") {
+      return json({ error: "The enabled field must be a boolean" }, 400);
+    }
+    return json({ updated: await setUserEnabled(env, match[1], body.enabled) });
+  }
+
+  if (match && request.method === "DELETE") {
+    return json({ deleted: await deleteUser(env, match[1]) });
+  }
+
+  return json({ error: "Not found" }, 404);
 }
