@@ -79,3 +79,15 @@ test("unrelated application paths are left to the main router", async () => {
   const response = await handleWorkspace(request, {}, new URL(request.url));
   assert.equal(response, null);
 });
+
+
+import { readFileSync } from "node:fs";
+
+test("Wrangler sends all private admin resources through the Worker first", () => {
+  const config = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const block = config.match(/run_worker_first\s*=\s*\[([^\]]*)\]/s);
+  assert.ok(block, "run_worker_first must be configured");
+  for (const route of ["/workspace/*", "/admin.html", "/admin.js", "/api/*"]) {
+    assert.ok(block[1].includes('"' + route + '"'), "missing Worker-first route: " + route);
+  }
+});
