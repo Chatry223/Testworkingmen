@@ -80,7 +80,7 @@ npm install
 npm run deploy
 ```
 
-اسکریپت انتشار ابتدا Worker را منتشر می‌کند و سپس migrationهای D1 را روی پایگاه دادهٔ Remote اعمال می‌کند. برای اجرای migration به‌تنهایی:
+اسکریپت انتشار ابتدا migrationهای D1 را روی پایگاه دادهٔ Remote اعمال می‌کند و بعد Worker را منتشر می‌کند؛ بنابراین جدول‌ها پیش از فعال‌شدن نسخهٔ جدید آماده‌اند. برای اجرای migration به‌تنهایی:
 
 ```powershell
 npm run db:migrate
