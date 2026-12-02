@@ -9,4 +9,8 @@ jobs:
      with: {node-version: 22}
    - run: npm install
    - run: npm test
+   - name: Report dependency advisories
+     run: |
+      npm audit --json > npm-audit.json || true
+      node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) { const refs=(v.via||[]).filter(x=>typeof x==='object').map(x=>x.title+' '+(x.url||'')); console.log(JSON.stringify({name,severity:v.severity,range:v.range,isDirect:v.isDirect,fixAvailable:v.fixAvailable,advisories:refs})); }"
    - run: node --check src/index.js && node --check src/workspace.js && node --check src/admin.js && node --check src/proxy.js && node --check src/ip-policy.js && node --check src/security.js && node --check src/singbox.js && node --check src/protocol/vless.js && node --check public/admin.js && node --check relay/server.js
