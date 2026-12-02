@@ -1,6 +1,6 @@
 const tokenKey = "ve-workspace-token";
 const $ = id => document.getElementById(id);
-const basePath = location.pathname.replace(/\\/+$/, "");
+const basePath = location.pathname.replace(/\/+$/, "");
 let token = sessionStorage.getItem(tokenKey) || "";
 
 $("token").value = token;
@@ -134,7 +134,20 @@ async function connect() {
   }
 }
 
+function disconnect() {
+  sessionStorage.removeItem(tokenKey);
+  token = "";
+  $("token").value = "";
+  $("workspace").hidden = true;
+  $("access").hidden = false;
+  $("access").open = false;
+  $("workspaceStatus").textContent = "دسترسی این نشست پایان یافت.";
+  $("users").replaceChildren();
+  showError("");
+}
+
 $("save").addEventListener("click", connect);
+$("logout").addEventListener("click", disconnect);
 $("add").addEventListener("click", async () => {
   const name = $("name").value.trim();
   if (!name) {
