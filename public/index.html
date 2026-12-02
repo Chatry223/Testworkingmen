@@ -6,7 +6,7 @@
  <section class="panel"><h2>آدرس Worker شما</h2><p class="muted">این آدرس به‌صورت خودکار از همین صفحه شناسایی شده است.</p><div class="copyline"><input id="worker" readonly><button id="copyWorker" class="secondary">کپی آدرس</button></div><p id="workerHint" class="hint"></p></section>
  <section class="panel"><h2>ساخت تنظیمات اتصال</h2><label for="uuid">شناسه اشتراک (UUID)</label><input id="uuid" dir="ltr" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
  <div class="actions"><button id="make">ساخت لینک و تنظیمات</button></div><div id="result" hidden><label>لینک اشتراک</label><div class="copyline"><input id="subUrl" readonly dir="ltr"><button id="copySub" class="secondary">کپی</button></div><div class="actions"><button id="download" class="secondary">دانلود تنظیمات sing-box</button></div></div><p id="message" class="hint" role="status"></p></section>
- <footer><a href="/admin.html">ورود مدیر</a><span>VolveEdge · VLESS / WebSocket / TLS</span></footer>
+ <footer><span>VolveEdge · VLESS / WebSocket / TLS</span></footer>
 </main><script>
 const $=id=>document.getElementById(id), origin=location.origin.replace(/\/$/,"");$("worker").value=origin;
 $("copyWorker").onclick=async()=>{await navigator.clipboard.writeText(origin);$("workerHint").textContent="آدرس Worker کپی شد."};
