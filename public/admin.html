@@ -1,1 +1,51 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VolveEdge | مدیریت</title><link rel="stylesheet" href="/styles.css"></head><body><main class="shell"><header><div class="brandmark">VE</div><div><h1>پنل مدیریت</h1><p class="muted">مدیریت کاربران و لینک‌های اتصال</p></div><a href="/">صفحه اتصال</a></header><section class="panel"><label for="token">Admin token</label><div class="copyline"><input id="token" type="password" dir="ltr" placeholder="توکن مدیر"><button id="save">اتصال</button></div><p id="notice" class="hint" role="status"></p></section><section class="panel"><h2>افزودن کاربر</h2><div class="copyline"><input id="name" placeholder="نام کاربر"><button id="add">ساخت کاربر</button></div></section><section class="panel"><h2>کاربران</h2><ul id="users"></ul></section></main><script src="/admin.js"></script></body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>VolveEdge | Workspace</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brandmark">VE</div>
+      <div>
+        <h1>فضای سرویس</h1>
+        <p class="muted">VolveEdge · Workspace</p>
+      </div>
+      <a href="/">بازگشت</a>
+    </header>
+
+    <section class="panel">
+      <h2>محیط سرویس</h2>
+      <p id="workspaceStatus" class="hint" role="status">برای مشاهده منابع، دسترسی خود را تأیید کنید.</p>
+      <details id="access">
+        <summary>تنظیمات پیشرفته</summary>
+        <label for="token">کلید دسترسی</label>
+        <div class="copyline">
+          <input id="token" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="کلید دسترسی">
+          <button id="save">تأیید</button>
+        </div>
+        <p id="notice" class="hint" role="alert"></p>
+      </details>
+    </section>
+
+    <section class="panel" id="workspace" hidden>
+      <h2>منابع و کاربران</h2>
+      <div class="copyline">
+        <input id="name" maxlength="80" autocomplete="off" placeholder="نام کاربر جدید">
+        <button id="add">افزودن</button>
+      </div>
+      <ul id="users"></ul>
+    </section>
+
+    <footer>
+      <span>VolveEdge</span>
+      <span>Private workspace</span>
+    </footer>
+  </main>
+  <script src="./admin.js" defer></script>
+</body>
+</html>
