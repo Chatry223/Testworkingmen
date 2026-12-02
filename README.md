@@ -2,6 +2,12 @@
 
 VolveEdge یک Worker برای ارائهٔ اتصال **VLESS روی WebSocket/TLS** با مدیریت کاربران از طریق Cloudflare D1 و تولید تنظیمات sing-box است. مسیر اصلی Cloudflare مستقل است؛ Relay اختیاری VPS فقط وقتی با متغیرهای خودش فعال شود وارد تنظیمات می‌شود.
 
+## پیش‌نیازها
+
+- Node.js نسخهٔ 22.12 یا بالاتر (برای نسخهٔ فعلی Wrangler)
+- npm
+- حساب Cloudflare با دسترسی Workers و D1
+
 ## بخش‌های پروژه
 
 - `src/index.js`: مسیریابی Worker، اشتراک‌ها، WebSocket و فضای مدیریتی خصوصی
