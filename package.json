@@ -1,6 +1,6 @@
 {
   "name": "volveedge",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,11 @@
   },
   "cloudflare": {
     "bindings": {
+      "ADMIN_ROUTE_KEY": {
+        "description": "Required secret: generate exactly 64 random hexadecimal characters. This creates the private workspace URL; keep it private."
+      },
       "ADMIN_TOKEN": {
-        "description": "Required: a long random admin secret (at least 32 characters). Keep it private."
+        "description": "Required secret: a separate random admin token of at least 32 characters. Never put it in source control."
       }
     }
   },
