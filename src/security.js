@@ -16,9 +16,7 @@ export function cors(request, response) {
   const origin = request.headers.get("Origin");
   const requestOrigin = new URL(request.url).origin;
   const headers = new Headers(response.headers);
-  if (origin && origin === requestOrigin) {
-    headers.set("access-control-allow-origin", requestOrigin);
-  }
+  if (origin && origin === requestOrigin) headers.set("access-control-allow-origin", requestOrigin);
   headers.set("vary", "Origin");
   headers.set("access-control-allow-methods", "GET,POST,DELETE,OPTIONS");
   headers.set("access-control-allow-headers", "content-type,authorization");
@@ -29,17 +27,14 @@ export function cors(request, response) {
   });
 }
 
-/**
- * The route key is a Worker secret, not a value stored in source control.
- * A strict 64-character hex key prevents accidental use of weak/default paths.
- */
+/** ADMIN_ROUTE_KEY is a Worker secret, never a source-controlled value. */
 export function adminBasePath(env) {
   const key = typeof env?.ADMIN_ROUTE_KEY === "string" ? env.ADMIN_ROUTE_KEY : "";
   if (!/^[a-f0-9]{64}$/i.test(key)) return null;
   return "/workspace/" + key.toLowerCase();
 }
 
-/** Apply private, non-cacheable browser security headers to the hidden workspace. */
+/** Private, non-cacheable browser security headers for the hidden workspace. */
 export function privateResponse(response) {
   if (response.status === 101) return response;
   const headers = new Headers(response.headers);
@@ -70,9 +65,7 @@ export async function sha256(value) {
 export function secureEqual(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let result = 0;
-  for (let index = 0; index < a.length; index++) {
-    result |= a.charCodeAt(index) ^ b.charCodeAt(index);
-  }
+  for (let index = 0; index < a.length; index++) result |= a.charCodeAt(index) ^ b.charCodeAt(index);
   return result === 0;
 }
 
@@ -84,7 +77,7 @@ export function requireAdmin(request, env) {
   const expected = typeof env?.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN : "";
   if (expected.length < 32) return false;
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   const supplied = match ? match[1].trim() : "";
   return secureEqual(supplied, expected);
 }
