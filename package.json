@@ -10,7 +10,7 @@
     "test": "node --test",
     "dev": "wrangler dev",
     "db:migrate": "wrangler d1 migrations apply DB --remote",
-    "deploy": "wrangler deploy && npm run db:migrate"
+    "deploy": "npm run db:migrate && wrangler deploy"
   },
   "cloudflare": {
     "bindings": {
