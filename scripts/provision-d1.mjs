@@ -25,7 +25,7 @@ async function cloudflareRequest(path, token, options = {}) {
 export async function provisionD1({
   token = process.env.CLOUDFLARE_API_TOKEN,
   accountId = process.env.CLOUDFLARE_ACCOUNT_ID,
-  databaseName = "volveedge",
+  databaseName = process.env.CLOUDFLARE_D1_NAME || "volveedge",
   configPath = resolve("wrangler.toml")
 } = {}) {
   if (!token || token.length < 20) {
@@ -33,6 +33,9 @@ export async function provisionD1({
   }
   if (!/^[a-f0-9]{32}$/i.test(accountId || "")) {
     throw new Error("CLOUDFLARE_ACCOUNT_ID must be the 32-character account ID.");
+  }
+  if (!/^[a-zA-Z0-9_-]{1,63}$/.test(databaseName)) {
+    throw new Error("CLOUDFLARE_D1_NAME must be 1-63 letters, numbers, underscores or hyphens.");
   }
 
   const accountPath = `/accounts/${accountId}`;
@@ -44,6 +47,12 @@ export async function provisionD1({
 
   let database = databases.find(item => item.name === databaseName);
   let created = false;
+
+  if (database && database.jurisdiction !== "eu") {
+    throw new Error(
+      `D1 database "${databaseName}" already exists without an explicit EU jurisdiction. Set CLOUDFLARE_D1_NAME to a new unused name to create an EU database; the existing database was not changed.`
+    );
+  }
 
   if (!database) {
     database = await cloudflareRequest(
@@ -75,6 +84,15 @@ export async function provisionD1({
   const before = config.slice(0, sectionStart);
   let section = config.slice(sectionStart, sectionEnd);
   const after = config.slice(sectionEnd);
+
+  if (/^database_name\s*=\s*".*"\s*$/m.test(section)) {
+    section = section.replace(
+      /^database_name\s*=\s*".*"\s*$/m,
+      `database_name = "${databaseName}"`
+    );
+  } else {
+    section = section.trimEnd() + `\ndatabase_name = "${databaseName}"\n`;
+  }
 
   if (/^database_id\s*=\s*".*"\s*$/m.test(section)) {
     section = section.replace(
