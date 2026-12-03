@@ -49,25 +49,23 @@ The Worker protocol is TCP-only:
 
 ## One-click GitHub deployment
 
-Use the official Cloudflare deployment flow. Click the button, sign in to GitHub and Cloudflare, choose the GitHub account/repository details, review Cloudflare's requested access, and authorize the deployment:
+Use the official [Deploy to Cloudflare button](https://deploy.workers.cloudflare.com/?url=https://github.com/Chatry223/Testworkingmen). Cloudflare copies the public source repository into your GitHub account and builds the copy through **Workers Builds**.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Chatry223/Testworkingmen)
+During the setup flow, provide the three Worker secrets described in the Cloudflare bindings form:
 
-The official flow creates a copy of this project in your GitHub account and starts its deployment workflow. You do **not** need to create or paste a Cloudflare API Token manually. Cloudflare supplies the deployment credentials to the GitHub Actions workflow after you authorize it.
+- `ADMIN_ROUTE_KEY`: a private random 64-character hexadecimal value. It is part of the private admin URL.
+- `ADMIN_TOKEN`: a separate cryptographically random value of at least 48 characters. It protects the admin API.
+- `WS_PATH`: a separate random 64-character hexadecimal value. It is part of the VLESS WebSocket endpoint.
 
-After a successful deployment, download the **volveedge-deployment-info** artifact from that GitHub Actions run. It contains the Worker URL, private admin URL, admin token, and WebSocket endpoint. The artifact is created only when the copied GitHub repository is **Private**; this prevents private access keys from being exposed through a public repository. If the copied repository is public, change it to Private and rerun **Actions → Deploy Cloudflare → Run workflow**. The generated keys are already saved and will not change.
+Save all three values in a password manager before completing deployment. Cloudflare does not reveal secret values after they have been saved. Do not reuse the same value for different secrets.
 
-The workflow then:
+The Deploy to Cloudflare flow automatically provisions resources declared in `wrangler.toml`, including D1, and updates the D1 database ID in the copied repository. The deploy command then applies migrations using the `DB` binding and deploys the Worker. The updated deploy script no longer requires a local `.deployment-secrets.json` file in this Cloudflare-managed build environment. For local Windows setup, the existing secure setup script still creates and uses that file.
 
-1. Validates the Cloudflare authorization provided by the official deployment flow.
-2. Creates or reuses the `volveedge` D1 database in the **EU jurisdiction**.
-3. Generates the private admin URL key, admin token, and WebSocket path key on the first run. It stores them as GitHub Actions repository secrets; their values are never printed in the build log.
-4. Applies D1 migrations, deploys the Worker and static assets, and runs the live VLESS/TLS smoke test.
-5. Redeploys the copied repository after a successful CI run on its `main` branch.
+**Important:** this button's automatic D1 provisioning does not explicitly request the EU jurisdiction lock. If you require D1 to be restricted to the EU jurisdiction, use the Windows setup script below, which creates D1 with `jurisdiction: eu`. Do not assume that a database created by the button is EU-jurisdiction restricted.
 
-The copy created in your GitHub account becomes the deployment source for future updates. Keep that repository private if you do not want its source and configuration details to be public. The generated private keys remain protected as GitHub Actions secrets and Cloudflare Worker secrets.
+The Deploy to Cloudflare build does not create the local `.deployment-info.txt` file or run the full live VLESS/TLS smoke test. Keep the three secret values you entered, then verify the deployed Worker and use the live smoke test from a local setup with `WORKER_URL` configured. A successful build alone is not proof that the connection works.
 
-If the live smoke test fails, the workflow reports a failed deployment check; inspect the **Deploy Cloudflare** run under the copied repository's **Actions** tab. A green build/dry run alone is not proof of a working connection.
+Keep the new GitHub repository private when possible. The copied repository is the source for future deployments; pushes to its connected branch can trigger Cloudflare Workers Builds again.
 
 ## One-command Windows installation
 
@@ -137,7 +135,7 @@ To redeploy locally after changing code:
 npm run deploy
 ```
 
-`npm run deploy` requires `.deployment-secrets.json`, a real D1 ID in `wrangler.toml`, and Cloudflare authentication in the environment. The deploy script applies D1 migrations before publishing the Worker.
+`npm run deploy` requires a real D1 ID in `wrangler.toml` and Cloudflare Wrangler authentication. If `.deployment-secrets.json` exists, the script validates and uploads that local secret file; if it is absent, the script deploys without replacing the secrets already configured for the Cloudflare Worker. The deploy script applies D1 migrations before publishing the Worker.
 
 To intentionally skip the live smoke test during initial setup, set `SKIP_SMOKE_TEST=1` before running setup. This is not recommended: a successful build or CI run alone does not establish that the real tunnel works.
 
