@@ -2,7 +2,6 @@ import { json, cors } from "./security.js";
 import { handleWorkspace } from "./workspace.js";
 import { handleVless } from "./proxy.js";
 import { subscription } from "./subscriptions.js";
-import { verifyRelay } from "./relay-auth.js";
 import { singBoxConfig } from "./singbox.js";
 import { getVlessWebSocketPath } from "./vless-path.js";
 
@@ -29,9 +28,7 @@ export default {
     const vlessPath = getVlessWebSocketPath(env);
     let response;
 
-    if (url.pathname === "/api/relay/verify") {
-      response = await verifyRelay(request, env);
-    } else if (url.pathname.startsWith("/sub/")) {
+    if (url.pathname.startsWith("/sub/")) {
       let id = null;
       try {
         id = decodeURIComponent(url.pathname.slice(5));
@@ -53,12 +50,9 @@ export default {
           });
         } else {
           try {
-            if (env.RELAY_URL && !env.RELAY_SHARED_SECRET) {
-              throw new Error("Relay configuration is incomplete");
-            }
             response = new Response(
               JSON.stringify(
-                singBoxConfig(url.hostname, user, env.RELAY_URL, vlessPath),
+                singBoxConfig(url.hostname, user, vlessPath),
                 null,
                 2
               ),
