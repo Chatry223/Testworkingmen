@@ -49,23 +49,28 @@ export async function resolvePublic(host, fetchFn = fetch) {
 
   const normalizedHost = host.toLowerCase().replace(/\.$/, "");
   const queries = ["A", "AAAA"].map(async type => {
-    const endpoint = new URL("https://cloudflare-dns.com/dns-query");
-    endpoint.searchParams.set("name", normalizedHost);
-    endpoint.searchParams.set("type", type);
+    try {
+      const endpoint = new URL("https://cloudflare-dns.com/dns-query");
+      endpoint.searchParams.set("name", normalizedHost);
+      endpoint.searchParams.set("type", type);
 
-    const response = await fetchFn(endpoint, {
-      headers: { accept: "application/dns-json" },
-      signal: AbortSignal.timeout(DNS_TIMEOUT_MS)
-    });
+      const response = await fetchFn(endpoint, {
+        headers: { accept: "application/dns-json" },
+        signal: AbortSignal.timeout(DNS_TIMEOUT_MS)
+      });
 
-    if (!response.ok) throw new Error("DNS lookup failed");
-    const data = await response.json();
-    if (data.Status !== 0) throw new Error("DNS lookup returned an error");
+      if (!response.ok) return [];
+      const data = await response.json();
+      if (data.Status !== 0) return [];
 
-    const expectedType = type === "A" ? 1 : 28;
-    return (data.Answer || [])
-      .filter(record => record.type === expectedType && typeof record.data === "string")
-      .map(record => record.data);
+      const expectedType = type === "A" ? 1 : 28;
+      return (data.Answer || [])
+        .filter(record => record.type === expectedType && typeof record.data === "string")
+        .map(record => record.data);
+    } catch {
+      // A failure in one address family must not discard a valid result from the other.
+      return [];
+    }
   });
 
   const groups = await Promise.all(queries);
