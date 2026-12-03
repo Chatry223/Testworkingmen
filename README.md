@@ -37,6 +37,7 @@ The Worker protocol is TCP-only:
 - Workers Free currently has a 100,000-request daily limit. Each new WebSocket session starts a Worker request. Check the current plan limits before using it regularly.
 - The sing-box profile creates a local mixed proxy at `127.0.0.1:2080` and requests automatic OS system-proxy configuration. This works on supported desktop systems; Android/iOS clients may require their own TUN or HTTP-proxy mode. This profile does not create a TUN interface.
 - The smoke test proves one live TCP/TLS/HTTP route to a public test domain. It does not prove that every internet destination or application will work.
+- There is no per-user bandwidth quota, usage metering, concurrent-session limit, or per-user rate limiter. Treat each subscription UUID as a bearer credential: anyone who obtains it can use that user's access until the user is disabled or deleted. Keep this deployment private and issue subscriptions only to trusted users; it is not hardened for public multi-tenant use.
 
 ## Requirements
 
@@ -81,7 +82,7 @@ https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/workspace/ADMIN_ROUTE_KEY/
 
 Open it, expand “تنظیمات پیشرفته”, and enter `ADMIN_TOKEN`. The VLESS endpoint path is `/connect/WS_PATH`. Keep the three values private; Cloudflare does not reveal saved Worker Secret values later.
 
-A successful build/deploy log confirms publication, not end-to-end tunnel connectivity. Check `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health` and then run the live smoke test with the private values available locally.
+A successful build/deploy log confirms publication, not end-to-end tunnel connectivity. Check `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health` and then run the live smoke test with the private values available locally. The `/health` endpoint is only a basic Worker liveness check; it does not prove D1 access, secret configuration, or VLESS connectivity.
 
 ## One-command Windows installation
 
