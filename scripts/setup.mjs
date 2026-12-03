@@ -61,7 +61,26 @@ function setGitHubSecret(name, value) {
   });
 }
 
-async function configureGitHubAutoDeploy(secrets) {
+function setGitHubVariable(name, value) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      "gh",
+      ["variable", "set", name, "--repo", REPOSITORY],
+      {
+        stdio: ["pipe", "ignore", "inherit"],
+        shell: process.platform === "win32"
+      }
+    );
+    child.once("error", reject);
+    child.once("exit", code => {
+      if (code === 0) resolve();
+      else reject(new Error(`Could not set GitHub variable ${name}`));
+    });
+    child.stdin.end(value);
+  });
+}
+
+async function configureGitHubAutoDeploy(secrets, workerUrl) {
   if (!ghIsAvailable()) {
     process.stdout.write(
       "GitHub CLI is not authenticated. Automatic GitHub deployment can be enabled later by adding the five secrets listed in README.\n"
@@ -81,6 +100,10 @@ async function configureGitHubAutoDeploy(secrets) {
     for (const [name, value] of Object.entries(values)) {
       if (!value) throw new Error(`Missing value for ${name}`);
       await setGitHubSecret(name, value);
+    }
+
+    if (workerUrl.startsWith("https://")) {
+      await setGitHubVariable("WORKER_URL", workerUrl);
     }
 
     process.stdout.write("GitHub Actions secrets configured. Triggering the automatic deployment workflow…\n");
@@ -171,7 +194,16 @@ async function main() {
     "Deployment command completed. Private access details were saved to .deployment-info.txt.\n"
   );
 
-  await configureGitHubAutoDeploy(secrets);
+  if (workerUrl.startsWith("https://") && process.env.SKIP_SMOKE_TEST !== "1") {
+    process.stdout.write("Running the live VLESS/TLS smoke test…\n");
+    await runNodeScript("scripts/smoke-test.mjs");
+  } else if (process.env.SKIP_SMOKE_TEST === "1") {
+    process.stdout.write("Live smoke test skipped because SKIP_SMOKE_TEST=1.\n");
+  } else {
+    process.stdout.write("Live smoke test skipped: configure a workers.dev subdomain or WORKER_URL first.\n");
+  }
+
+  await configureGitHubAutoDeploy(secrets, workerUrl);
 }
 
 main().catch(error => {
