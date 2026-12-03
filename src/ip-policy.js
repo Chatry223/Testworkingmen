@@ -119,7 +119,9 @@ export function isBlockedIp(ip) {
     return false;
   }
 
-  return false;
+  // This helper is used for DNS address records as well as direct IPs.
+  // Unknown strings are not valid IP addresses and must fail closed.
+  return true;
 }
 
 export function isBlockedDestination(host, port) {
