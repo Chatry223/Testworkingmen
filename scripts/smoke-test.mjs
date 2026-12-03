@@ -84,6 +84,7 @@ function waitForTlsHttpOverVless({ wsUrl, uuid, host, port, timeoutMs = 25000 })
     let ackBuffer = Buffer.alloc(0);
     let response = Buffer.alloc(0);
     let timer;
+    let secureSocket = null;
 
     const tunnel = new Duplex({
       read() {},
@@ -116,107 +117,17 @@ function waitForTlsHttpOverVless({ wsUrl, uuid, host, port, timeoutMs = 25000 })
       }
     });
 
-    const secureSocket = tls.connect({
-      socket: tunnel,
-      servername: host,
-      ALPNProtocols: ["http/1.1"],
-      minVersion: "TLSv1.2"
-    });
+    const startTls = () => {
+      if (secureSocket || done) return;
 
-    function cleanup() {
-      clearTimeout(timer);
-      try { secureSocket.destroy(); } catch {}
-      try {
-        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-          ws.close(1000, "Smoke test complete");
-        }
-      } catch {}
-    }
+      secureSocket = tls.connect({
+        socket: tunnel,
+        servername: host,
+        ALPNProtocols: ["http/1.1"],
+        minVersion: "TLSv1.2"
+      });
 
-    function fail(error) {
-      if (done) return;
-      done = true;
-      cleanup();
-      reject(error instanceof Error ? error : new Error(String(error)));
-    }
-
-    function pass(status) {
-      if (done) return;
-      done = true;
-      cleanup();
-      resolve({ status });
-    }
-
-    timer = setTimeout(() => fail(new Error("VLESS-to-TLS smoke test timed out.")), timeoutMs);
-
-    ws.addEventListener("open", () => {
-      try {
-        ws.send(makeVlessHeader(uuid, host, port));
-      } catch (error) {
-        fail(error);
-      }
-    });
-
-    ws.addEventListener("message", event => {
-      let chunk;
-      try {
-        chunk = Buffer.from(event.data);
-      } catch (error) {
-        fail(error);
-        return;
-      }
-
-      if (ackPending) {
-        ackBuffer = Buffer.concat([ackBuffer, chunk]);
-        if (ackBuffer.length < 2) return;
-        if (ackBuffer[0] !== 0 || ackBuffer[1] !== 0) {
-          fail(new Error("VLESS server returned an invalid response header."));
-          return;
-        }
-        ackPending = false;
-        if (ackBuffer.length > 2) tunnel.push(ackBuffer.subarray(2));
-        ackBuffer = Buffer.alloc(0);
-        return;
-      }
-
-      tunnel.push(chunk);
-    });
-
-    ws.addEventListener("error", () => {
-      fail(new Error("VLESS WebSocket connection failed."));
-    });
-
-    ws.addEventListener("close", event => {
-      tunnel.push(null);
-      if (!done) fail(new Error(`VLESS WebSocket closed before HTTP response (code ${event.code}).`));
-    });
-
-    secureSocket.once("secureConnect", () => {
-      secureSocket.write(
-        `GET / HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\nUser-Agent: VolveEdge-SmokeTest/1.0\r\n\r\n`
-      );
-    });
-
-    secureSocket.on("data", chunk => {
-      response = Buffer.concat([response, chunk]);
-      if (response.length > 16384) {
-        fail(new Error("Smoke-test HTTP response headers exceeded 16 KiB."));
-        return;
-      }
-
-      const text = response.toString("latin1");
-      const headerEnd = text.indexOf("\r\n\r\n");
-      if (headerEnd < 0) return;
-
-      const match = text.slice(0, headerEnd).match(/^HTTP\/1\.[01] ([0-9]{3})/);
-      if (!match) {
-        fail(new Error("TLS connection succeeded but the remote HTTP response was invalid."));
-        return;
-      }
-      pass(Number(match[1]));
-    });
-
-    secureSocket.once("error", error => fail(error));
+  
   });
 }
 
