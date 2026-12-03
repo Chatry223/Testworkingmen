@@ -26,7 +26,7 @@ docker compose version >/dev/null 2>&1 || {
 }
 
 read -r -p "VPS public IP or DNS hostname: " SERVER_ADDRESS
-[[ -n "$SERVER_ADDRESS" ]] || { echo "Server address is required." >&2; exit 1; }
+[[ "$SERVER_ADDRESS" =~ ^[A-Za-z0-9.:-]+$ ]] || { echo "Enter a hostname or IP address without a scheme or path." >&2; exit 1; }
 
 read -r -p "Inbound TCP port [443]: " PORT
 PORT="${PORT:-443}"
@@ -102,7 +102,11 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: a
   ufw allow "$PORT/tcp"
 fi
 
-LINK="vless://$UUID@$SERVER_ADDRESS:$PORT?encryption=none&flow=xtls-rprx-vision&security=reality&sni=$SNI&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp&headerType=none#VolveEdge-REALITY"
+CLIENT_HOST="$SERVER_ADDRESS"
+if [[ "$CLIENT_HOST" == *:* && "$CLIENT_HOST" != \\[ * ]]; then
+  CLIENT_HOST="[$CLIENT_HOST]"
+fi
+LINK="vless://$UUID@$CLIENT_HOST:$PORT?encryption=none&flow=xtls-rprx-vision&security=reality&sni=$SNI&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp&headerType=none#VolveEdge-REALITY"
 
 cat <<EOF
 
