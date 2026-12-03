@@ -150,7 +150,7 @@ function waitForTlsHttpOverVless({ wsUrl, uuid, host, port, timeoutMs = 25000 })
 
       secureSocket.once("secureConnect", () => {
         secureSocket.write(
-          `GET / HTTP/1.1\\r\\nHost: ${host}\\r\\nConnection: close\\r\\nUser-Agent: VolveEdge-SmokeTest/1.0\\r\\n\\r\\n`
+          `GET / HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\nUser-Agent: VolveEdge-SmokeTest/1.0\r\n\r\n`
         );
       });
 
@@ -162,10 +162,10 @@ function waitForTlsHttpOverVless({ wsUrl, uuid, host, port, timeoutMs = 25000 })
         }
 
         const text = response.toString("latin1");
-        const headerEnd = text.indexOf("\\r\\n\\r\\n");
+        const headerEnd = text.indexOf("\r\n\r\n");
         if (headerEnd < 0) return;
 
-        const match = text.slice(0, headerEnd).match(/^HTTP\\/1\\.[01] ([0-9]{3})/);
+        const match = text.slice(0, headerEnd).match(/^HTTP\/1\.[01] ([0-9]{3})/);
         if (!match) {
           fail(new Error("TLS connection succeeded but the remote HTTP response was invalid."));
           return;
