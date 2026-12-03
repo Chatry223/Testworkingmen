@@ -13,7 +13,7 @@ function runWrangler(args) {
     child.once("error", reject);
     child.once("exit", code => {
       if (code === 0) resolve();
-      else reject(new Error(\`Wrangler exited with code \${code ?? "unknown"}\`));
+      else reject(new Error("Wrangler exited with code " + (code ?? "unknown")));
     });
   });
 }
@@ -31,7 +31,7 @@ async function hasLocalSecretsFile(path) {
   try {
     secrets = JSON.parse(raw);
   } catch {
-    throw new Error(\`\${path} exists but is not valid JSON. Re-run npm run setup.\`);
+    throw new Error(path + " exists but is not valid JSON. Re-run npm run setup.");
   }
 
   if (
@@ -75,6 +75,6 @@ async function main() {
 }
 
 main().catch(error => {
-  process.stderr.write(\`Deployment failed: \${error.message}\n\`);
+  process.stderr.write("Deployment failed: " + error.message + "\n");
   process.exitCode = 1;
 });
