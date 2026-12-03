@@ -51,3 +51,9 @@ test("allows valid public IPv6 literals while rejecting local IPv6 literals", ()
   assert.equal(isBlockedDestination("::1", 443), true);
   assert.equal(isBlockedDestination("fe80::1", 443), true);
 });
+
+test("rejects non-IP strings as malformed address values", () => {
+  assert.equal(isBlockedIp("example.com"), true);
+  assert.equal(isBlockedIp("999.1.1.1"), true);
+  assert.equal(isBlockedIp("2001:::1"), true);
+});
