@@ -6,6 +6,7 @@ const MAX_FRAME_BYTES = 1024 * 1024;
 const MAX_PENDING_INPUT_BYTES = 4 * 1024 * 1024;
 const MAX_SOCKET_BUFFERED_BYTES = 1024 * 1024;
 const DNS_TIMEOUT_MS = 4000;
+const HANDSHAKE_TIMEOUT_MS = 10000;
 const TCP_CONNECT_TIMEOUT_MS = 10000;
 
 function delay(milliseconds) {
@@ -102,12 +103,14 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
   let authenticated = false;
   let pending = new Uint8Array(0);
   let closed = false;
+  let handshakeTimer;
   let queuedInputBytes = 0;
   let writeQueue = Promise.resolve();
 
   const close = (code = 1000, reason = "") => {
     if (closed) return;
     closed = true;
+    clearTimeout(handshakeTimer);
 
     try {
       if (server.readyState === WebSocket.OPEN || server.readyState === WebSocket.CONNECTING) {
@@ -165,6 +168,8 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
       if (!closed) close(1000, "");
     }
   };
+
+  handshakeTimer = setTimeout(() => close(1008, ""), HANDSHAKE_TIMEOUT_MS);
 
   server.addEventListener("message", event => {
     const frameBytes =
@@ -238,6 +243,7 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
         if (initialPayload.byteLength) await upstreamWriter.write(initialPayload);
 
         authenticated = true;
+        clearTimeout(handshakeTimer);
         await send(new Uint8Array([header.version, 0]));
         void pumpUpstream(socket);
         if (socket.closed && typeof socket.closed.then === "function") {
