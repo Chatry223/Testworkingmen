@@ -14,9 +14,11 @@ test("builds a Cloudflare-only sing-box config with the deployment endpoint", ()
   assert.equal(config.inbounds[0].type, "mixed");
   assert.equal(config.inbounds[0].listen, "127.0.0.1");
   assert.equal(config.inbounds[0].listen_port, 2080);
+  assert.equal(config.inbounds[0].set_system_proxy, true);
   assert.equal(config.outbounds[0].type, "vless");
   assert.equal(config.outbounds[0].server, "edge.example.workers.dev");
   assert.equal(config.outbounds[0].server_port, 443);
+  assert.deepEqual(config.outbounds[0].tls.alpn, ["http/1.1"]);
   assert.equal(config.outbounds[0].transport.type, "ws");
   assert.equal(config.outbounds[0].transport.path, endpoint);
   assert.equal(config.route.final, "cloudflare");
