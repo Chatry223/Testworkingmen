@@ -1,6 +1,6 @@
 {
   "name": "volveedge",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -18,13 +18,13 @@
   "cloudflare": {
     "bindings": {
       "ADMIN_ROUTE_KEY": {
-        "description": "Required secret: generate exactly 64 random hexadecimal characters. This creates the private workspace URL; keep it private."
+        "description": "Set a private random 64-character hexadecimal key. Save it securely: it is part of the private admin URL and cannot be recovered from Cloudflare after creation."
       },
       "ADMIN_TOKEN": {
-        "description": "Required secret: a separate random admin token of at least 32 characters. Never put it in source control."
+        "description": "Set a separate cryptographically random token of at least 48 characters. Save it securely; it is the admin API password."
       },
       "WS_PATH": {
-        "description": "Required secret: exactly 64 random hexadecimal characters; used to derive the private WebSocket endpoint."
+        "description": "Set a separate random 64-character hexadecimal path key. Save it securely; it is required by the VLESS sing-box subscription."
       }
     }
   },
