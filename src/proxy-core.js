@@ -5,6 +5,7 @@ const MAX_HANDSHAKE_BYTES = 8192;
 const MAX_FRAME_BYTES = 1024 * 1024;
 const MAX_PENDING_INPUT_BYTES = 4 * 1024 * 1024;
 const MAX_SOCKET_BUFFERED_BYTES = 1024 * 1024;
+const SOCKET_BACKPRESSURE_TIMEOUT_MS = 15000;
 const DNS_TIMEOUT_MS = 4000;
 const HANDSHAKE_TIMEOUT_MS = 10000;
 const TCP_CONNECT_TIMEOUT_MS = 10000;
@@ -143,7 +144,12 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
   };
 
   const send = async bytes => {
+    const startedAt = Date.now();
     while (!closed && server.bufferedAmount > MAX_SOCKET_BUFFERED_BYTES) {
+      if (Date.now() - startedAt >= SOCKET_BACKPRESSURE_TIMEOUT_MS) {
+        close(1013, "");
+        return;
+      }
       await delay(20);
     }
     if (closed || server.readyState !== WebSocket.OPEN) return;
