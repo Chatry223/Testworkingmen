@@ -13,7 +13,7 @@ function runWrangler(args) {
     child.once("error", reject);
     child.once("exit", code => {
       if (code === 0) resolve();
-      else reject(new Error(`Wrangler exited with code ${code ?? "unknown"}`));
+      else reject(new Error(\`Wrangler exited with code \${code ?? "unknown"}\`));
     });
   });
 }
@@ -31,7 +31,7 @@ async function hasLocalSecretsFile(path) {
   try {
     secrets = JSON.parse(raw);
   } catch {
-    throw new Error(`${path} exists but is not valid JSON. Re-run npm run setup.`);
+    throw new Error(\`\${path} exists but is not valid JSON. Re-run npm run setup.\`);
   }
 
   if (
@@ -50,31 +50,31 @@ async function main() {
   const useLocalSecretsFile = await hasLocalSecretsFile(secretsPath);
 
   const wrangler = await readFile("wrangler.toml", "utf8");
-  const databaseId = wrangler.match(/^database_id\\s*=\\s*"([^"]+)"/m)?.[1];
+  const databaseId = wrangler.match(/^database_id\s*=\s*"([^"]+)"/m)?.[1];
   if (!databaseId || databaseId === "00000000-0000-0000-0000-000000000000") {
     throw new Error(
       "D1 is not provisioned. Use the Cloudflare Deploy to Cloudflare resource setup or run npm run setup locally."
     );
   }
 
-  process.stdout.write("Applying D1 migrations before Worker deployment…\\n");
+  process.stdout.write("Applying D1 migrations before Worker deployment…\n");
   await runWrangler(["d1", "migrations", "apply", "DB", "--remote"]);
 
   const deployArgs = ["deploy"];
   if (useLocalSecretsFile) {
     deployArgs.push("--secrets-file", secretsPath);
-    process.stdout.write("Deploying Worker with the validated local encrypted secrets file…\\n");
+    process.stdout.write("Deploying Worker with the validated local encrypted secrets file…\n");
   } else {
     process.stdout.write(
-      "No local secrets file found. Using the secrets configured in the Cloudflare deployment setup; existing Worker secrets will not be replaced by a local file.\\n"
+      "No local secrets file found. Using the secrets configured in the Cloudflare deployment setup; existing Worker secrets will not be replaced by a local file.\n"
     );
   }
 
   await runWrangler(deployArgs);
-  process.stdout.write("Worker deployment command completed. Run the live smoke test to verify connectivity.\\n");
+  process.stdout.write("Worker deployment command completed. Run the live smoke test to verify connectivity.\n");
 }
 
 main().catch(error => {
-  process.stderr.write(`Deployment failed: ${error.message}\\n`);
+  process.stderr.write(\`Deployment failed: \${error.message}\n\`);
   process.exitCode = 1;
 });
