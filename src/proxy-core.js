@@ -3,6 +3,7 @@ import { isBlockedIp, isBlockedDestination } from "./ip-policy.js";
 
 const MAX_HANDSHAKE_BYTES = 8192;
 const MAX_FRAME_BYTES = 1024 * 1024;
+const MAX_PENDING_INPUT_BYTES = 4 * 1024 * 1024;
 const MAX_SOCKET_BUFFERED_BYTES = 1024 * 1024;
 const DNS_TIMEOUT_MS = 4000;
 const TCP_CONNECT_TIMEOUT_MS = 10000;
@@ -101,6 +102,7 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
   let authenticated = false;
   let pending = new Uint8Array(0);
   let closed = false;
+  let queuedInputBytes = 0;
   let writeQueue = Promise.resolve();
 
   const close = (code = 1000, reason = "") => {
@@ -165,6 +167,22 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
   };
 
   server.addEventListener("message", event => {
+    const frameBytes =
+      event.data instanceof ArrayBuffer ? event.data.byteLength :
+      ArrayBuffer.isView(event.data) ? event.data.byteLength :
+      typeof Blob !== "undefined" && event.data instanceof Blob ? event.data.size :
+      0;
+
+    if (
+      frameBytes < 1 ||
+      frameBytes > MAX_FRAME_BYTES ||
+      queuedInputBytes + frameBytes > MAX_PENDING_INPUT_BYTES
+    ) {
+      close(1009, "");
+      return;
+    }
+
+    queuedInputBytes += frameBytes;
     writeQueue = writeQueue.then(async () => {
       if (closed) return;
 
@@ -232,7 +250,9 @@ export function attachVlessProxy(server, env, connectFn, fetchFn = fetch) {
 
       if (!upstreamWriter) throw new Error("TCP connection is unavailable");
       await upstreamWriter.write(chunk);
-    }).catch(() => close(1008, ""));
+    }).catch(() => close(1008, "")).finally(() => {
+      queuedInputBytes = Math.max(0, queuedInputBytes - frameBytes);
+    });
   });
 
   server.addEventListener("close", () => close());
