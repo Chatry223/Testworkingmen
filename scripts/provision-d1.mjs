@@ -35,7 +35,7 @@ export async function provisionD1({
     throw new Error("CLOUDFLARE_ACCOUNT_ID must be the 32-character account ID.");
   }
   const initialConfig = await readFile(configPath, "utf8");
-  const configuredDatabaseName = initialConfig.match(/^database_name\\s*=\\s*"([^"]+)"/m)?.[1];
+  const configuredDatabaseName = initialConfig.match(/^database_name\s*=\s*"([^"]+)"/m)?.[1];
   databaseName = databaseName || configuredDatabaseName || "volveedge";
   if (!/^[a-zA-Z0-9_-]{1,63}$/.test(databaseName)) {
     throw new Error("The D1 database name must be 1-63 letters, numbers, underscores or hyphens.");
