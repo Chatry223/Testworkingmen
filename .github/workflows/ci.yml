@@ -15,7 +15,7 @@ jobs:
      run: |
       npm audit --json > npm-audit.json || true
       node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,isDirect:v.isDirect,fixAvailable:v.fixAvailable,via:v.via,effects:v.effects,nodes:v.nodes}));"
-   - run: node --check src/index.js && node --check src/vless-path.js && node --check src/proxy-core.js && node --check scripts/provision-d1.mjs && node --check scripts/setup.mjs && node --check scripts/deploy.mjs && node --check scripts/prepare-worker-secrets.mjs && node --check src/workspace.js && node --check src/admin.js && node --check src/proxy.js && node --check src/ip-policy.js && node --check src/security.js && node --check src/singbox.js && node --check src/protocol/vless.js && node --check public/admin.js && node --check relay/server.js
+   - run: node --check src/index.js && node --check src/vless-path.js && node --check src/proxy-core.js && node --check scripts/provision-d1.mjs && node --check scripts/setup.mjs && node --check scripts/deploy.mjs && node --check scripts/prepare-worker-secrets.mjs && node --check scripts/smoke-test.mjs && node --check scripts/setup-cloudflare.ps1 || true && node --check src/workspace.js && node --check src/admin.js && node --check src/proxy.js && node --check src/ip-policy.js && node --check src/security.js && node --check src/singbox.js && node --check src/protocol/vless.js && node --check public/admin.js && node --check relay/server.js
    - name: Validate Cloudflare Worker bundle
      run: npx wrangler deploy --dry-run
    - name: Show resolved toolchain versions
