@@ -86,15 +86,6 @@ function ipv6Prefix(words, prefix, expected) {
   return (words[fullWords] & mask) === (expected[fullWords] & mask);
 }
 
-function ipv6ToIPv4(words) {
-  return [
-    words[6] >> 8,
-    words[6] & 255,
-    words[7] >> 8,
-    words[7] & 255
-  ];
-}
-
 export function isBlockedIp(ip) {
   if (typeof ip !== "string" || !ip) return true;
 
@@ -113,24 +104,17 @@ export function isBlockedIp(ip) {
     // Only the IPv6 global-unicast allocation 2000::/3 is accepted.
     if (!ipv6Prefix(v6, 3, [0x2000, 0, 0, 0, 0, 0, 0, 0])) return true;
 
-    // Documentation, ORCHID, protocol-assignment and transition ranges.
-    if (ipv6Prefix(v6, 32, [0x2001, 0x0db8, 0, 0, 0, 0, 0, 0])) return true;
-    if (ipv6Prefix(v6, 28, [0x2001, 0x0010, 0, 0, 0, 0, 0, 0])) return true;
-    if (ipv6Prefix(v6, 28, [0x2001, 0x0020, 0, 0, 0, 0, 0, 0])) return true;
-    if (ipv6Prefix(v6, 16, [0x2002, 0, 0, 0, 0, 0, 0, 0])) return true;
+    // IANA special-purpose, documentation and transition ranges.
+    if (ipv6Prefix(v6, 32, [0x2001, 0x0000, 0, 0, 0, 0, 0, 0])) return true; // Teredo
+    if (ipv6Prefix(v6, 48, [0x2001, 0x0002, 0, 0, 0, 0, 0, 0])) return true; // Benchmarking
+    if (ipv6Prefix(v6, 32, [0x2001, 0x0db8, 0, 0, 0, 0, 0, 0])) return true; // Documentation
+    if (ipv6Prefix(v6, 28, [0x2001, 0x0010, 0, 0, 0, 0, 0, 0])) return true; // Deprecated ORCHID
+    if (ipv6Prefix(v6, 28, [0x2001, 0x0020, 0, 0, 0, 0, 0, 0])) return true; // ORCHIDv2
+    if (ipv6Prefix(v6, 16, [0x2002, 0, 0, 0, 0, 0, 0, 0])) return true; // 6to4
 
-    // NAT64 well-known and local-use prefixes are not accepted as destinations.
-    if (ipv6Prefix(v6, 96, [0x0064, 0xff9b, 0, 0, 0, 0, 0, 0])) return true;
-    if (ipv6Prefix(v6, 48, [0x0064, 0xff9b, 0x0001, 0, 0, 0, 0, 0])) return true;
-
-    // Explicitly block IPv4-mapped and IPv4-compatible addresses.
-    const allZeroPrefix = v6.slice(0, 6).every(word => word === 0);
-    if (allZeroPrefix) return true;
-
-    // Reject malformed or non-global IPv4-embedded transition addresses.
-    if (ipv6Prefix(v6, 96, [0, 0, 0, 0, 0, 0xffff, 0, 0])) {
-      return true;
-    }
+    // IPv4-mapped and IPv4-compatible addresses are outside accepted GUA,
+    // but keep an explicit rejection for mapped forms as defense in depth.
+    if (v6.slice(0, 6).every(word => word === 0)) return true;
 
     return false;
   }
@@ -157,10 +141,12 @@ export function isBlockedDestination(host, port) {
     value.endsWith(".home.arpa")
   ) return true;
 
-  if (value.includes(":") || /^[0-9.]+$/.test(value)) {
+  if (value.includes(":")) {
+    // IPv6 literals are validated by the IPv6 parser; do not pass them to IPv4 parsing.
     if (isBlockedIp(value)) return true;
-    // A numeric address that did not parse as IPv4 is not a valid hostname.
-    if (!parseIPv4(value)) return true;
+  } else if (/^[0-9.]+$/.test(value)) {
+    // Numeric-looking non-IPv4 values are malformed addresses, not hostnames.
+    if (isBlockedIp(value) || !parseIPv4(value)) return true;
   }
 
   if ([25, 135, 137, 138, 139, 445].includes(port)) return true;
