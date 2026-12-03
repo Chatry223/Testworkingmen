@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -20,6 +20,7 @@ jobs:
       ADMIN_ROUTE_KEY: ${{ secrets.ADMIN_ROUTE_KEY }}
       ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
       WS_PATH: ${{ secrets.WS_PATH }}
+      WORKER_URL: ${{ vars.WORKER_URL }}
     steps:
       - name: Checkout tested revision
         uses: actions/checkout@v4
@@ -60,6 +61,10 @@ jobs:
       - name: Deploy Worker and static assets
         if: steps.credentials.outputs.configured == 'true'
         run: npx wrangler deploy --secrets-file .worker-secrets.generated.json
+
+      - name: Run live VLESS and TLS smoke test
+        if: steps.credentials.outputs.configured == 'true'
+        run: node scripts/smoke-test.mjs
 
       - name: Remove temporary secrets file
         if: always()
