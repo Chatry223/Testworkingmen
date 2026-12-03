@@ -96,9 +96,6 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          ADMIN_ROUTE_KEY: ${{ secrets.ADMIN_ROUTE_KEY }}
-          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
-          WS_PATH: ${{ secrets.WS_PATH }}
         run: node scripts/write-deployment-info.mjs
 
       - name: Upload private deployment information
