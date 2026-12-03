@@ -214,3 +214,34 @@ test("DNS answer set is rejected if any address is private or malformed", async 
     /not publicly routable/
   );
 });
+
+test("a failed AAAA lookup does not discard a valid public A answer", async () => {
+  const result = await resolvePublic("example.org", async input => {
+    const url = new URL(input);
+    if (url.searchParams.get("type") === "AAAA") throw new Error("temporary AAAA failure");
+    return new Response(JSON.stringify({
+      Status: 0,
+      Answer: [{ type: 1, data: "1.1.1.1" }]
+    }), { status: 200, headers: { "content-type": "application/dns-json" } });
+  });
+  assert.equal(result, "1.1.1.1");
+});
+
+test("a failed A lookup does not discard a valid public AAAA answer", async () => {
+  const result = await resolvePublic("example.org", async input => {
+    const url = new URL(input);
+    if (url.searchParams.get("type") === "A") throw new Error("temporary A failure");
+    return new Response(JSON.stringify({
+      Status: 0,
+      Answer: [{ type: 28, data: "2606:4700:4700::1111" }]
+    }), { status: 200, headers: { "content-type": "application/dns-json" } });
+  });
+  assert.equal(result, "2606:4700:4700::1111");
+});
+
+test("public IPv6 literals are accepted without a DNS lookup", async () => {
+  const address = "2606:4700:4700::1111";
+  assert.equal(await resolvePublic(address, async () => {
+    throw new Error("DNS should not be called for an IP literal");
+  }), address);
+});
