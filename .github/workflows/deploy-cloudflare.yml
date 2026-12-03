@@ -10,7 +10,7 @@ on:
     types: [completed]
     branches: [main]
 
-# Actions write is limited to securely storing the one-time generated Worker keys.
+# Actions write is limited to securely storing one-time Worker keys and build artifacts.
 permissions:
   contents: read
   actions: write
@@ -91,10 +91,29 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         run: npx wrangler deploy --secrets-file .worker-secrets.generated.json
 
+      - name: Prepare private deployment information
+        id: deployment_info
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMIN_ROUTE_KEY: ${{ secrets.ADMIN_ROUTE_KEY }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          WS_PATH: ${{ secrets.WS_PATH }}
+        run: node scripts/write-deployment-info.mjs
+
+      - name: Upload private deployment information
+        if: steps.credentials.outputs.configured == 'true' && steps.deployment_info.outputs.private_repo == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: volveedge-deployment-info
+          path: .deployment-info.txt
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run live VLESS and TLS smoke test
         if: steps.credentials.outputs.configured == 'true'
         run: node scripts/live-check.mjs
 
-      - name: Remove temporary secret file
+      - name: Remove temporary secret files
         if: always()
-        run: rm -f .worker-secrets.generated.json
+        run: rm -f .worker-secrets.generated.json .deployment-info.txt
