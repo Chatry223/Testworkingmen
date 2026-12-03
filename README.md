@@ -1,122 +1,74 @@
-# VolveEdge
+# VolveEdge — development build
 
-VolveEdge یک Worker برای ارائهٔ اتصال **VLESS روی WebSocket/TLS** با مدیریت کاربران از طریق Cloudflare D1 و تولید تنظیمات sing-box است. مسیر اصلی Cloudflare مستقل است؛ Relay اختیاری VPS فقط وقتی با متغیرهای خودش فعال شود وارد تنظیمات می‌شود.
+این مخزن شامل یک نمونهٔ آزمایشی VLESS/WebSocket، رابط مدیریت و تولید تنظیمات sing-box است. **این نسخه برای انتشار سرویس VPN/Proxy روی Cloudflare Workers آماده یا مجاز اعلام نمی‌شود.**
 
-## پیش‌نیازها
+## هشدار مهم دربارهٔ Cloudflare
 
-- Node.js نسخهٔ 22.12 یا بالاتر (برای نسخهٔ فعلی Wrangler)
-- npm
-- حساب Cloudflare با دسترسی Workers و D1
+قرارداد رسمی Cloudflare Self-Serve Subscription Agreement در بند **2.2.1(j)** استفاده از Services برای ارائهٔ «virtual private network or other similar proxy services» را منع می‌کند، مگر اینکه Cloudflare به‌صورت کتبی استثنا یا مجوز داده باشد:
 
-## بخش‌های پروژه
+- [Cloudflare Self-Serve Subscription Agreement](https://www.cloudflare.com/terms/)
+- [Cloudflare Developer Platform Service-Specific Terms](https://www.cloudflare.com/service-specific-terms-developer-platform/)
 
-- `src/index.js`: مسیریابی Worker، اشتراک‌ها، WebSocket و فضای مدیریتی خصوصی
-- `src/proxy.js` و `src/protocol/vless.js`: پردازش اتصال VLESS و TCP proxy
-- `src/admin.js`: API مدیریت کاربران
-- `src/security.js`: احراز هویت، محدودسازی CORS و پاسخ‌های خصوصی
-- `src/singbox.js`: ساخت فایل تنظیمات sing-box
-- `migrations/`: ساخت جداول D1
-- `public/`: صفحهٔ عمومی و رابط فضای مدیریتی
-- `tests/`: تست‌های منطق، امنیت و مسیرهای Worker
+بنابراین مسیر VLESS در این پروژه را روی Workers منتشر نکنید و برای آن از Deploy Button، Workers Builds یا `wrangler deploy` استفاده نکنید، مگر اینکه مجوز کتبی Cloudflare را داشته باشید. مخفی‌کردن URL، تغییر ظاهر ترافیک یا عبور موفق از CI این محدودیت را تغییر نمی‌دهد.
 
-## فضای مدیریتی کم‌نمایان
+به همین دلیل، اسکریپت انتشار Remote از `package.json` حذف شده است. این کار عمدی است تا اشتباهاً تصور نشود پروژه آمادهٔ Deploy خودکار روی Cloudflare است.
 
-صفحهٔ مدیریت دیگر از صفحهٔ عمومی لینک ندارد و مسیر قدیمی `/admin.html` نیز عمداً پاسخ 404 می‌دهد. مسیر جدید فقط از Secret زیر ساخته می‌شود:
+## وضعیت فعلی
 
-- `ADMIN_ROUTE_KEY`: دقیقاً ۶۴ نویسهٔ hexadecimal؛ مسیر خصوصی را تشکیل می‌دهد.
-- `ADMIN_TOKEN`: یک Secret مستقل با حداقل ۳۲ نویسه؛ برای دسترسی به API لازم است.
+- نمونهٔ پروتکل: VLESS روی WebSocket/TLS، TCP محور
+- رابط نمونهٔ مدیریت کاربران و مسیر خصوصی آن
+- تولید نمونهٔ پیکربندی sing-box
+- فیلتر مقصدهای شبکهٔ خصوصی و پورت‌های حساس
+- تست‌های واحد برای منطق VLESS، فیلتر مقصد، امنیت پنل و مسیریابی
+- CI برای تست، بررسی syntax و گزارش آسیب‌پذیری وابستگی‌ها
+- وابستگی `ws` به نسخهٔ وصله‌شدهٔ `8.23.1` یا بالاتر محدود شده است
 
-مسیر نهایی به این شکل است:
+**وضعیت عملیاتی:** تست GitHub موفق است، اما این به معنی Deploy شدن Worker، مهاجرت D1، یا اتصال موفق کلاینت به یک سرور واقعی نیست. اتصال end-to-end در یک محیط مجاز هنوز باید جداگانه تست شود.
 
-```text
-https://YOUR-WORKER-DOMAIN/workspace/ADMIN_ROUTE_KEY/
-```
+## ساختار
 
-این دو Secret را یکی نکنید. دانستن مسیر، بدون `ADMIN_TOKEN` اجازهٔ خواندن یا تغییر کاربران را نمی‌دهد. مقدار کلید مسیر در `wrangler.toml` یا کد قرار نمی‌گیرد و نباید در Git ثبت شود.
+- `src/index.js`: مسیریابی نمونهٔ Worker
+- `src/workspace.js`: مسیریابی پنل خصوصی
+- `src/admin.js`: API نمونهٔ مدیریت کاربران
+- `src/security.js`: احراز هویت و headerهای امنیتی
+- `src/proxy.js` و `src/protocol/vless.js`: کد نمونهٔ مسیر VLESS/TCP
+- `src/singbox.js`: تولید نمونهٔ تنظیمات sing-box
+- `migrations/`: ساختار جداول آزمایشی D1
+- `public/`: رابط وب
+- `tests/`: تست‌های خودکار
 
-### تولید کلیدها
+## اجرای تست‌ها
 
-این دستور را دو مرتبه اجرا کنید؛ بار اول خروجی برای `ADMIN_ROUTE_KEY` و بار دوم خروجی مستقل برای `ADMIN_TOKEN` است:
-
-```powershell
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
-
-خروجی اول را خصوصی نگه دارید؛ برای ساخت URL مدیریتی به آن نیاز دارید.
-
-### تنظیم Secretها در Cloudflare
-
-ابتدا Wrangler را به حساب Cloudflare متصل کنید:
-
-```powershell
-npx wrangler login
-```
-
-سپس هر Secret را جداگانه ثبت کنید:
-
-```powershell
-npx wrangler secret put ADMIN_ROUTE_KEY
-npx wrangler secret put ADMIN_TOKEN
-```
-
-هنگام درخواست Wrangler، مقدار تصادفی مربوط به همان Secret را وارد کنید. دستور `secret put` یک نسخهٔ Worker ایجاد و منتشر می‌کند. همین دو مقدار را می‌توان از Dashboard در بخش Worker → Settings → Variables and Secrets با نوع **Secret** ثبت کرد.
-
-برای توسعهٔ محلی، فایل `.dev.vars.example` را به `.dev.vars` کپی کنید و هر دو مقدار واقعی را در آن قرار دهید. فایل واقعی نباید وارد Git شود.
-
-### راه‌اندازی D1 و انتشار
-
-اگر پایگاه داده هنوز ساخته نشده است:
-
-```powershell
-npx wrangler d1 create volveedge
-```
-
-شناسهٔ `database_id` را از خروجی بگیرید و در بخش موجود `[[d1_databases]]` فایل `wrangler.toml` قرار دهید. مقدار `binding = "DB"` و `database_name = "volveedge"` را حفظ کنید.
-
-بعد از پیکربندی شناسه و دو Secret، از ریشهٔ پروژه اجرا کنید:
-
-```powershell
-npm install
-npm run deploy
-```
-
-اسکریپت انتشار ابتدا migrationهای D1 را روی پایگاه دادهٔ Remote اعمال می‌کند و بعد Worker را منتشر می‌کند؛ بنابراین جدول‌ها پیش از فعال‌شدن نسخهٔ جدید آماده‌اند. برای اجرای migration به‌تنهایی:
-
-```powershell
-npm run db:migrate
-```
-
-### ورود و امکانات
-
-پس از انتشار، مسیر را با مقدار خصوصی `ADMIN_ROUTE_KEY` بسازید و باز کنید. در صفحهٔ فضای سرویس، «تنظیمات پیشرفته» را باز کنید و `ADMIN_TOKEN` را وارد کنید. توکن فقط در `sessionStorage` همان نشست مرورگر نگهداری می‌شود و دکمهٔ «پایان دسترسی» آن را پاک می‌کند.
-
-امکانات فعلی: ساخت کاربر، مشاهدهٔ کاربران، فعال/غیرفعال‌کردن و حذف کاربر، و کپی لینک اشتراک.
-
-مسیرهای قبلی `/admin.html`، `/admin.js` و `/api/admin/*` مسدود هستند. رابط و API جدید زیر مسیر خصوصی Worker سرو می‌شوند. برای این مسیرها پاسخ‌های `no-store`، `noindex`، `no-referrer`، CSP و محدودیت frame اعمال می‌شود.
-
-## نکات امنیتی مهم
-
-1. پنهان‌بودن URL تنها یک لایهٔ تکمیلی است؛ مرز امنیتی اصلی همان `ADMIN_TOKEN` و بررسی آن در سمت Worker است.
-2. کلید مسیر و توکن مدیر را در پیام‌رسان، اسکرین‌شات عمومی، فایل تنظیمات منتشرشده یا Git قرار ندهید.
-3. اگر مسیر افشا شد، یک `ADMIN_ROUTE_KEY` تازه بسازید و Secret را جایگزین کنید؛ مسیر قبلی پس از انتشار کلید جدید دیگر معتبر نیست.
-4. مخزن GitHub عمومی است؛ بنابراین کد HTML/JS در خود مخزن قابل مشاهده است. این قابلیت فقط مسیر استقرارشده و دسترسی مدیریتی را کم‌نمایان می‌کند، نه محتوای مخزن را.
-5. این پروژه هنوز جایگزین Cloudflare Access، سیاست‌های شبکه یا محدودیت‌های دسترسی حساب Cloudflare نیست. برای محافظت بیشتر می‌توانید یک لایهٔ Access یا قانون محدودسازی ترافیک در Cloudflare اضافه کنید.
-6. پیش از استفادهٔ عملی، ورود واقعی، CRUD کاربران، migration D1 و اتصال sing-box را روی Worker منتشرشده آزمایش کنید. موفقیت تست‌های CI به‌تنهایی اثبات‌کنندهٔ کارکرد تونل در شبکهٔ واقعی نیست.
-
-## تست
+نیازمند Node.js نسخهٔ 22.12 یا بالاتر:
 
 ```powershell
 npm install
 npm test
 ```
 
-GitHub Actions نیز تست‌ها و بررسی نحوی فایل‌های Worker، پنل و Relay را روی هر Push و Pull Request اجرا می‌کند.
+برای اجرای محلی Worker فقط در محیط توسعه:
 
-## وضعیت و محدودیت‌های پروتکل
+```powershell
+npx wrangler dev
+```
 
-- مسیر Cloudflare: VLESS + WebSocket + TLS
-- پایگاه دادهٔ کاربران: Cloudflare D1
-- خروجی کلاینت: sing-box
-- مسیر اصلی، Cloudflare-only است؛ VPS Relay اختیاری است.
-- پروکسی فعلی TCP محور است؛ UDP/QUIC، WireGuard و REALITY در محدودهٔ این پیاده‌سازی نیستند.
-- `/health` فقط وضعیت پایهٔ Worker و وجود Binding را گزارش می‌کند؛ اثبات‌کنندهٔ اتصال موفق کلاینت یا سلامت مسیر TCP نیست.
+اجرای محلی نیز مجوز استفادهٔ Cloudflare برای ارائهٔ VPN/Proxy ایجاد نمی‌کند؛ از آن صرفاً برای توسعهٔ نرم‌افزار و بررسی اجزای غیرپراکسی استفاده کنید.
+
+## پنل مدیریتی نمونه
+
+پنل به لینک عمومی اضافه نشده است. مسیر آن با Secret مستقل `ADMIN_ROUTE_KEY` ساخته می‌شود و API علاوه بر مسیر، `ADMIN_TOKEN` جداگانه می‌خواهد. کلید مسیر ۶۴ کاراکتر hex و توکن مدیر حداقل ۳۲ کاراکتر است.
+
+این قابلیت فقط برای نمونه و محیطی است که ارائهٔ آن مجاز باشد؛ قرارگرفتن پنل روی Cloudflare، به‌تنهایی مجوز مدیریت یا ارائهٔ سرویس VPN/Proxy از طریق Cloudflare محسوب نمی‌شود. کلیدها را در Git ذخیره نکنید.
+
+## مسیر پیشنهادی برای استفادهٔ واقعی
+
+برای دسترسی از راه دور به دستگاه‌ها و شبکه‌ای که مالک یا مدیر آن هستید، از راهکارهای رسمی دسترسی خصوصی مانند [Cloudflare Zero Trust / Cloudflare One](https://developers.cloudflare.com/cloudflare-one/) و [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) استفاده کنید. این راهکارها برای دسترسی مجاز به منابع خصوصی طراحی شده‌اند؛ جایگزین عمومی برای پراکسی اینترنتی یا ابزار مخفی‌سازی ترافیک نیستند.
+
+برای یک VPN شخصی خارج از Cloudflare، از یک VPS و ارائه‌دهنده‌ای استفاده کنید که صریحاً میزبانی VPN را مجاز می‌داند؛ یک پیاده‌سازی استاندارد و مستند مثل WireGuard را با firewall، کلیدهای اختصاصی، به‌روزرسانی و محدودیت دسترسی راه‌اندازی کنید. این مخزن در حال حاضر نصب خودکار چنین سروری را انجام نمی‌دهد.
+
+## محدودیت‌ها
+
+- این نمونه UDP/QUIC، WireGuard یا REALITY پیاده‌سازی نمی‌کند.
+- فیلترهای امنیتی کد، جایگزین فایروال سیستم‌عامل یا سیاست‌های ارائه‌دهنده نیستند.
+- `/health` تنها سلامت سطحی برنامه و binding را نشان می‌دهد، نه اتصال end-to-end.
+- هیچ‌یک از تست‌های فعلی رفتار شبکهٔ واقعی، کیفیت مسیر یا سازگاری همهٔ کلاینت‌ها را اثبات نمی‌کنند.
