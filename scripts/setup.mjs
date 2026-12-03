@@ -196,7 +196,7 @@ async function main() {
 
   if (workerUrl.startsWith("https://") && process.env.SKIP_SMOKE_TEST !== "1") {
     process.stdout.write("Running the live VLESS/TLS smoke test…\n");
-    await runNodeScript("scripts/smoke-test.mjs");
+    await runNodeScript("scripts/live-check.mjs");
   } else if (process.env.SKIP_SMOKE_TEST === "1") {
     process.stdout.write("Live smoke test skipped because SKIP_SMOKE_TEST=1.\n");
   } else {
