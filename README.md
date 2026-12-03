@@ -53,7 +53,7 @@ Use the official Cloudflare Deploy flow. It creates a copy of this public reposi
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Chatry223/Testworkingmen)
 
-Sign in to GitHub and Cloudflare and approve the requested access. You do not need to create or paste a Cloudflare API token. Cloudflare manages the build credentials and automatically provisions resources declared in `wrangler.toml`, including the D1 database. The deployment updates the copied `wrangler.toml` with the provisioned D1 ID.
+Sign in to GitHub and Cloudflare and approve the requested access. You do not need to create or paste a Cloudflare API token. Cloudflare manages the build credentials and automatically provisions resources declared in `wrangler.toml`, including the D1 database. The deployment updates the copied `wrangler.toml` with the provisioned D1 ID. Cloudflare's Deploy flow uses D1's default automatic data placement; it does **not** request the EU jurisdiction lock. D1's jurisdiction can only be selected at database creation and cannot be changed later. For a database that must be restricted to the EU, use the Windows setup script below, which explicitly creates D1 with `jurisdiction: eu`, or create an EU-jurisdiction D1 database in the dashboard before configuring a deployment that reuses it.
 
 ### Required runtime secrets
 
@@ -63,11 +63,13 @@ The Worker needs three private runtime secrets. The Deploy flow can use the decl
 node -e "const c=require('node:crypto'); console.log('ADMIN_ROUTE_KEY='+c.randomBytes(32).toString('hex')); console.log('ADMIN_TOKEN='+c.randomBytes(48).toString('hex')); console.log('WS_PATH='+c.randomBytes(32).toString('hex'))"
 ```
 
-Configure all three as **Worker Secrets**, not plaintext variables, and keep a private copy of the generated values. If the setup screen does not ask for them, add them in **Cloudflare Dashboard → Workers & Pages → volveedge → Settings → Variables and Secrets**, then deploy again:
+Paste the three generated values into the Deploy flow's Worker secret prompts when asked. The `.dev.vars.example` file and `package.json` binding descriptions are included to guide the Deploy form. Configure all three as **Worker Secrets**, not plaintext variables, and keep a private copy of the generated values. If the Deploy flow does not prompt for them, add them in **Cloudflare Dashboard → Workers & Pages → volveedge → Settings → Variables and Secrets → Worker secrets**, then deploy again:
 
 - `ADMIN_ROUTE_KEY`: 64 hexadecimal characters; forms the private workspace URL.
 - `ADMIN_TOKEN`: at least 48 characters; use it to authenticate to the workspace.
 - `WS_PATH`: 64 hexadecimal characters; forms the private VLESS WebSocket endpoint.
+
+**D1 migration permission:** the documented default Workers Builds API token permissions do not list D1. This project runs `wrangler d1 migrations apply DB --remote`, which needs D1 write access. If the deployment fails at the migration step with an authorization/permission error, open **Cloudflare Dashboard → My Profile → API Tokens**, edit the token attached to Workers Builds, and grant the required Account D1 Read and Write permissions. Keep the token scoped to the intended account. 
 
 Cloudflare Workers Builds sets `WORKERS_CI=1`. The `npm run deploy` script detects this mode, applies D1 migrations, and runs `wrangler deploy` without expecting the local `.deployment-secrets.json` file. Existing runtime secrets are managed by Cloudflare and are not printed in build logs. Local deployments continue to use the protected `.deployment-secrets.json` created by `npm run setup`.
 
@@ -153,9 +155,13 @@ npm run deploy
 
 To intentionally skip the live smoke test during initial setup, set `SKIP_SMOKE_TEST=1` before running setup. This is not recommended: a successful build or CI run alone does not establish that the real tunnel works.
 
-## Automatic GitHub deployment
+## Alternate GitHub Actions deployment
 
-If `gh auth status` succeeds and the authenticated GitHub account can write repository secrets, setup will create these repository Actions secrets:
+The source template also contains an optional GitHub Actions workflow under `.github/workflows/`. This is an alternative to Cloudflare Workers Builds, not a second deployment system that needs to be enabled at the same time.
+
+The official Deploy to Cloudflare flow creates the `Chatry223/volveedge` copy and connects it to Workers Builds. That flow uses Cloudflare's connected build settings and does not depend on the optional GitHub Actions workflow. Future pushes to the connected branch are built by Workers Builds automatically.
+
+To use GitHub Actions instead, keep the workflow files in your repository and add these repository Actions secrets:
 
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
@@ -163,15 +169,7 @@ If `gh auth status` succeeds and the authenticated GitHub account can write repo
 - `ADMIN_TOKEN`
 - `WS_PATH`
 
-It also writes `WORKER_URL` as a repository Actions variable when a workers.dev URL is available.
-
-If GitHub CLI is not installed or authenticated, add the five secrets manually under:
-
-**GitHub repository → Settings → Secrets and variables → Actions → New repository secret**
-
-Optionally add the repository variable `WORKER_URL` if you use a custom domain or want to pin the smoke test to a specific Worker URL.
-
-The `Deploy Cloudflare` workflow deploys a tested `main` push after CI succeeds. It provisions or reuses D1, applies migrations, uploads Worker secrets, deploys the Worker and assets, and runs the live smoke test. Until all five secrets are configured, the workflow safely skips deployment.
+The Cloudflare token needs D1 Read/Write and Workers Scripts Edit permissions. The workflow provisions/reuses an EU D1 database, applies migrations, deploys the Worker and runs the live smoke test. Do not configure these GitHub secrets merely for the Workers Builds path.
 
 ## Development and tests
 
