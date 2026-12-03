@@ -9,6 +9,8 @@ jobs:
      with: {node-version: 22}
    - run: npm install
    - run: npm test
+   - name: Fail on high or critical dependency vulnerabilities
+     run: npm audit --audit-level=high
    - name: Report dependency advisories
      run: |
       npm audit --json > npm-audit.json || true
