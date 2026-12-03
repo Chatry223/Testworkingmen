@@ -1,17 +1,15 @@
 name: Deploy Cloudflare
 
 on:
-  # Required by Cloudflare's official Deploy to Cloudflare button.
   repository_dispatch:
   workflow_dispatch:
-  # Redeploy only after the main-branch CI run succeeds.
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
 
-# The workflow never attempts to create repository secrets with GITHUB_TOKEN.
-# Secret values must be provisioned by the local setup script or added by an owner.
+# GITHUB_TOKEN cannot create repository Actions secrets.
+# Provision secrets locally with scripts/setup-cloudflare.ps1 or add them as repository secrets.
 permissions:
   contents: read
   actions: write
@@ -54,21 +52,17 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
               echo "configured=false" >> "$GITHUB_OUTPUT"
-              echo "Cloudflare is not connected yet; the automatic post-CI deploy is skipped."
+              echo "Cloudflare is not connected; automatic deployment skipped."
               exit 0
             fi
-            echo "::error::Cloudflare authorization is missing. Start with the Deploy to Cloudflare button."
+            echo "::error::Cloudflare credentials are missing. Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
             exit 1
           fi
           if ! printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[a-fA-F0-9]{32}$'; then
-            echo "::error::CLOUDFLARE_ACCOUNT_ID must contain 32 hexadecimal characters."
+            echo "::error::CLOUDFLARE_ACCOUNT_ID must be 32 hexadecimal characters."
             exit 1
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
-
-      - name: Install dependencies
-        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
-        run: npm install
 
       - name: Check private Worker secrets
         id: worker_secrets
@@ -77,93 +71,17 @@ jobs:
           if [ -z "$ADMIN_ROUTE_KEY" ] || [ -z "$ADMIN_TOKEN" ] || [ -z "$WS_PATH" ]; then
             if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
               echo "configured=false" >> "$GITHUB_OUTPUT"
-              echo "Private Worker secrets are not configured; automatic deployment is skipped."
+              echo "Private Worker secrets are missing; automatic deployment skipped."
               exit 0
             fi
-            echo "::error::Missing ADMIN_ROUTE_KEY, ADMIN_TOKEN, or WS_PATH. Run scripts/setup-cloudflare.ps1 locally or add all three as repository Actions secrets, then retry."
+            echo "::error::Missing ADMIN_ROUTE_KEY, ADMIN_TOKEN, or WS_PATH. Run scripts/setup-cloudflare.ps1 locally or add all three as repository Actions secrets."
             exit 1
           fi
-          if ! printf '%s' "$ADMIN_ROUTE_KEY" | grep -Eq '^[a-fA-F0-9]{64}
-        run: node scripts/provision-d1.mjs
-
-      - name: Apply D1 migrations
-        if: steps.credentials.outputs.configured == 'true'
-        run: npx wrangler d1 migrations apply DB --remote
-
-      - name: Prepare encrypted Worker secrets
-        if: steps.credentials.outputs.configured == 'true'
-        run: node scripts/prepare-worker-secrets.mjs
-
-      - name: Deploy Worker and static assets
-        if: steps.credentials.outputs.configured == 'true'
-        run: npx wrangler deploy --secrets-file .worker-secrets.generated.json
-
-      - name: Prepare private deployment information
-        id: deployment_info
-        if: steps.credentials.outputs.configured == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/write-deployment-info.mjs
-
-      - name: Upload private deployment information
-        if: steps.credentials.outputs.configured == 'true' && steps.deployment_info.outputs.private_repo == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: volveedge-deployment-info
-          path: .deployment-info.txt
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Run live VLESS and TLS smoke test
-        if: steps.credentials.outputs.configured == 'true'
-        run: node scripts/live-check.mjs
-
-      - name: Remove temporary secret files
-        if: always()
-        run: rm -f .worker-secrets.generated.json .deployment-info.txt
-; then
+          if ! printf '%s' "$ADMIN_ROUTE_KEY" | grep -Eq '^[a-fA-F0-9]{64}$'; then
             echo "::error::ADMIN_ROUTE_KEY must be 64 hexadecimal characters."
             exit 1
           fi
-          if ! printf '%s' "$WS_PATH" | grep -Eq '^[a-fA-F0-9]{64}
-        run: node scripts/provision-d1.mjs
-
-      - name: Apply D1 migrations
-        if: steps.credentials.outputs.configured == 'true'
-        run: npx wrangler d1 migrations apply DB --remote
-
-      - name: Prepare encrypted Worker secrets
-        if: steps.credentials.outputs.configured == 'true'
-        run: node scripts/prepare-worker-secrets.mjs
-
-      - name: Deploy Worker and static assets
-        if: steps.credentials.outputs.configured == 'true'
-        run: npx wrangler deploy --secrets-file .worker-secrets.generated.json
-
-      - name: Prepare private deployment information
-        id: deployment_info
-        if: steps.credentials.outputs.configured == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/write-deployment-info.mjs
-
-      - name: Upload private deployment information
-        if: steps.credentials.outputs.configured == 'true' && steps.deployment_info.outputs.private_repo == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: volveedge-deployment-info
-          path: .deployment-info.txt
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Run live VLESS and TLS smoke test
-        if: steps.credentials.outputs.configured == 'true'
-        run: node scripts/live-check.mjs
-
-      - name: Remove temporary secret files
-        if: always()
-        run: rm -f .worker-secrets.generated.json .deployment-info.txt
-; then
+          if ! printf '%s' "$WS_PATH" | grep -Eq '^[a-fA-F0-9]{64}$'; then
             echo "::error::WS_PATH must be 64 hexadecimal characters."
             exit 1
           fi
@@ -173,31 +91,35 @@ jobs:
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
+      - name: Install dependencies
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
+        run: npm install
+
       - name: Provision or reuse the EU D1 database
         if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
         run: node scripts/provision-d1.mjs
 
       - name: Apply D1 migrations
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
         run: npx wrangler d1 migrations apply DB --remote
 
       - name: Prepare encrypted Worker secrets
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
         run: node scripts/prepare-worker-secrets.mjs
 
       - name: Deploy Worker and static assets
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
         run: npx wrangler deploy --secrets-file .worker-secrets.generated.json
 
       - name: Prepare private deployment information
         id: deployment_info
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/write-deployment-info.mjs
 
       - name: Upload private deployment information
-        if: steps.credentials.outputs.configured == 'true' && steps.deployment_info.outputs.private_repo == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true' && steps.deployment_info.outputs.private_repo == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: volveedge-deployment-info
@@ -206,7 +128,7 @@ jobs:
           retention-days: 7
 
       - name: Run live VLESS and TLS smoke test
-        if: steps.credentials.outputs.configured == 'true'
+        if: steps.credentials.outputs.configured == 'true' && steps.worker_secrets.outputs.configured == 'true'
         run: node scripts/live-check.mjs
 
       - name: Remove temporary secret files
