@@ -48,6 +48,27 @@ async function resolveWorkerUrl(info) {
   return `https://${name}.${subdomain}.workers.dev`;
 }
 
+async function waitForWorker(workerUrl, attempts = 10) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetch(workerUrl + "/health", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000)
+      });
+      const body = await response.text();
+      if (response.ok && body.trim() === "ok") return;
+      lastError = new Error(`health endpoint returned HTTP ${response.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < attempts) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
+  throw new Error(`Worker did not become healthy after ${attempts} checks: ${lastError?.message || "unknown error"}`);
+}
+
 function makeVlessHeader(uuid, host, port) {
   const id = Buffer.from(uuid.replace(/-/g, ""), "hex");
   if (id.length !== 16) throw new Error("Invalid test UUID.");
@@ -274,12 +295,12 @@ async function main() {
     return data;
   };
 
-  const health = await fetch(workerUrl + "/health", { cache: "no-store" });
-  if (!health.ok || (await health.text()).trim() !== "ok") {
-    throw new Error("Worker health check failed.");
-  }
+  await waitForWorker(workerUrl);
 
-  const legacy = await fetch(workerUrl + "/ws", { cache: "no-store" });
+  const legacy = await fetch(workerUrl + "/ws", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000)
+  });
   if (legacy.status !== 404) throw new Error("Legacy WebSocket route is unexpectedly enabled.");
 
   let testUser = null;
