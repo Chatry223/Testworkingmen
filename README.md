@@ -206,3 +206,10 @@ A green CI means the source, tests, and Worker bundle pass automated validation.
 - `scripts/deploy.mjs`: migration-first local deployment
 - `scripts/live-check.mjs`: live end-to-end tunnel test
 - `.github/workflows/`: CI and optional automatic Cloudflare deployment
+
+
+## Alternative: direct VPS transport (VLESS + REALITY)
+
+If the Cloudflare Worker/WebSocket route is unreachable on a network, this repository now includes a separate direct-VPS option. It runs sing-box with VLESS + REALITY over TCP; Cloudflare Workers and D1 are not in the traffic path.
+
+See [vps-reality/README.md](vps-reality/README.md). This option requires a Linux VPS with a public IP and an allowed inbound TCP port. It is not a guaranteed bypass: VPS IPs and protocols can also be blocked. Do not deploy it behind Cloudflare's orange-cloud proxy.
