@@ -1,6 +1,13 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
+$nodeVersionText = (& node -p "process.versions.node" 2>$null)
+if ($LASTEXITCODE -ne 0) { throw "Node.js is not installed or is not available in PATH." }
+$nodeVersion = [version]$nodeVersionText.Trim()
+if ($nodeVersion -lt [version]"22.12.0") {
+    throw "Node.js 22.12.0 or later is required. Detected: $nodeVersion"
+}
+
 Write-Host "VolveEdge Cloudflare setup" -ForegroundColor Cyan
 Write-Host "A Cloudflare API token with D1 Read/Edit and Workers Scripts Read/Edit is required."
 Write-Host ""
