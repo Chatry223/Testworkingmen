@@ -35,7 +35,7 @@ The Worker protocol is TCP-only:
 - Some destinations may be unreachable because of their IP range, firewall, or port policy.
 - Cloudflare runtime updates can drain existing WebSocket connections for up to 20 minutes; crashes or resource pressure can interrupt them earlier. Clients should reconnect automatically.
 - Workers Free currently has a 100,000-request daily limit. Each new WebSocket session starts a Worker request. Check the current plan limits before using it regularly.
-- The sing-box profile creates a local mixed proxy at `127.0.0.1:2080`. Enable system proxy in the client or configure the device to use that local proxy; this profile does not create a system-wide TUN interface.
+- The sing-box profile creates a local mixed proxy at `127.0.0.1:2080` and requests automatic OS system-proxy configuration. This works on supported desktop systems; Android/iOS clients may require their own TUN or HTTP-proxy mode. This profile does not create a TUN interface.
 - The smoke test proves one live TCP/TLS/HTTP route to a public test domain. It does not prove that every internet destination or application will work.
 
 ## Requirements
@@ -99,7 +99,7 @@ The admin workspace can:
 
 The public page has no admin link. The old `/admin.html`, `/admin.js`, `/api/admin/*`, and `/ws` entry points return 404. The VLESS endpoint is `/connect/<64-hex-secret>`; its random component is not published in the landing page.
 
-Create a user from the admin workspace, copy its subscription URL, and import that URL or the downloaded JSON in a compatible sing-box client. The generated profile listens locally on `127.0.0.1:2080`.
+Create a user from the admin workspace, copy its subscription URL, and import that URL or the downloaded JSON in a compatible sing-box client. The generated profile listens locally on `127.0.0.1:2080` and asks sing-box to enable the operating system's system proxy automatically on supported desktop platforms.
 
 ## Live verification and redeployment
 
@@ -171,5 +171,5 @@ A green CI means the source, tests, and Worker bundle pass automated validation.
 - `scripts/setup-cloudflare.ps1`, `scripts/setup.mjs`: automatic setup
 - `scripts/provision-d1.mjs`: idempotent D1 creation and config update
 - `scripts/deploy.mjs`: migration-first local deployment
-- `scripts/smoke-test.mjs`: live end-to-end tunnel test
+- `scripts/live-check.mjs`: live end-to-end tunnel test
 - `.github/workflows/`: CI and optional automatic Cloudflare deployment
