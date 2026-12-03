@@ -3,3 +3,6 @@ node_modules/
 .dev.vars
 .env
 .DS_Store
+.deployment-secrets.json
+.deployment-info.txt
+.worker-secrets.generated.json
