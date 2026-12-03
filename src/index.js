@@ -32,14 +32,19 @@ export default {
     if (url.pathname === "/api/relay/verify") {
       response = await verifyRelay(request, env);
     } else if (url.pathname.startsWith("/sub/")) {
-      let id;
+      let id = null;
       try {
         id = decodeURIComponent(url.pathname.slice(5));
       } catch {
-        response = new Response("Subscription not found", { status: 404 });
+        // Keep the response generic for malformed identifiers.
       }
 
-      if (id) {
+      if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        response = new Response("Subscription not found", {
+          status: 404,
+          headers: { "cache-control": "no-store" }
+        });
+      } else {
         const user = await subscription(env, id);
         if (!user || !vlessPath) {
           response = new Response("Subscription not available", {
