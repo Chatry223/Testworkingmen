@@ -1,6 +1,4 @@
-# Generate a fresh 64-character hexadecimal key for ADMIN_ROUTE_KEY.
-# Keep the generated value private; it becomes part of the workspace URL.
+# Local-only secrets. Copy this file to .dev.vars and replace every example value.
 ADMIN_ROUTE_KEY=replace_with_64_hex_characters
-
-# Use a separate random secret with at least 32 characters.
 ADMIN_TOKEN=replace_with_a_long_random_admin_token
+WS_PATH=replace_with_64_hex_characters
