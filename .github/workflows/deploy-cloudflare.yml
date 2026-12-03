@@ -21,6 +21,7 @@ jobs:
       ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
       WS_PATH: ${{ secrets.WS_PATH }}
       WORKER_URL: ${{ vars.WORKER_URL }}
+      CLOUDFLARE_D1_NAME: ${{ vars.CLOUDFLARE_D1_NAME }}
     steps:
       - name: Checkout tested revision
         uses: actions/checkout@v4
