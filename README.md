@@ -55,6 +55,8 @@ Use the official Cloudflare deployment flow. Click the button, sign in to GitHub
 
 The official flow creates a copy of this project in your GitHub account and starts its deployment workflow. You do **not** need to create or paste a Cloudflare API Token manually. Cloudflare supplies the deployment credentials to the GitHub Actions workflow after you authorize it.
 
+After a successful deployment, download the **volveedge-deployment-info** artifact from that GitHub Actions run. It contains the Worker URL, private admin URL, admin token, and WebSocket endpoint. The artifact is created only when the copied GitHub repository is **Private**; this prevents private access keys from being exposed through a public repository. If the copied repository is public, change it to Private and rerun **Actions → Deploy Cloudflare → Run workflow**. The generated keys are already saved and will not change.
+
 The workflow then:
 
 1. Validates the Cloudflare authorization provided by the official deployment flow.
