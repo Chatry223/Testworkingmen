@@ -47,6 +47,26 @@ The Worker protocol is TCP-only:
 - A Cloudflare API token with access to list/create D1 databases and deploy Workers
 - Written Cloudflare authorization covering this exact use, as applicable to your account
 
+## One-click GitHub deployment
+
+Use the official Cloudflare deployment flow. Click the button, sign in to GitHub and Cloudflare, choose the GitHub account/repository details, review Cloudflare's requested access, and authorize the deployment:
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Chatry223/Testworkingmen)
+
+The official flow creates a copy of this project in your GitHub account and starts its deployment workflow. You do **not** need to create or paste a Cloudflare API Token manually. Cloudflare supplies the deployment credentials to the GitHub Actions workflow after you authorize it.
+
+The workflow then:
+
+1. Validates the Cloudflare authorization provided by the official deployment flow.
+2. Creates or reuses the `volveedge` D1 database in the **EU jurisdiction**.
+3. Generates the private admin URL key, admin token, and WebSocket path key on the first run. It stores them as GitHub Actions repository secrets; their values are never printed in the build log.
+4. Applies D1 migrations, deploys the Worker and static assets, and runs the live VLESS/TLS smoke test.
+5. Redeploys the copied repository after a successful CI run on its `main` branch.
+
+The copy created in your GitHub account becomes the deployment source for future updates. Keep that repository private if you do not want its source and configuration details to be public. The generated private keys remain protected as GitHub Actions secrets and Cloudflare Worker secrets.
+
+If the live smoke test fails, the workflow reports a failed deployment check; inspect the **Deploy Cloudflare** run under the copied repository's **Actions** tab. A green build/dry run alone is not proof of a working connection.
+
 ## One-command Windows installation
 
 Clone or download this repository, open PowerShell in its root folder, and run:
