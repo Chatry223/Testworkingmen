@@ -31,27 +31,34 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check deployment secrets
+        id: credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$ADMIN_ROUTE_KEY" ] || [ -z "$ADMIN_TOKEN" ] || [ -z "$WS_PATH" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare deployment secrets are not configured; deployment skipped."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install dependencies
+        if: steps.credentials.outputs.configured == 'true'
         run: npm install
 
-      - name: Validate deployment secrets
-        run: |
-          test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
-          test -n "$ADMIN_ROUTE_KEY"
-          test -n "$ADMIN_TOKEN"
-          test -n "$WS_PATH"
-
       - name: Provision or reuse D1 database
+        if: steps.credentials.outputs.configured == 'true'
         run: node scripts/provision-d1.mjs
 
       - name: Apply D1 migrations
+        if: steps.credentials.outputs.configured == 'true'
         run: npx wrangler d1 migrations apply DB --remote
 
       - name: Prepare Worker secrets
+        if: steps.credentials.outputs.configured == 'true'
         run: node scripts/prepare-worker-secrets.mjs
 
       - name: Deploy Worker and static assets
+        if: steps.credentials.outputs.configured == 'true'
         run: npx wrangler deploy --secrets-file .worker-secrets.generated.json
 
       - name: Remove temporary secrets file
