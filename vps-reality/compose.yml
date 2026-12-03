@@ -1,0 +1,14 @@
+services:
+  sing-box:
+    image: ghcr.io/sagernet/sing-box:latest
+    container_name: volveedge-reality
+    restart: unless-stopped
+    command: ["run", "-c", "/etc/sing-box/config.json"]
+    network_mode: host
+    volumes:
+      - ./data:/etc/sing-box:ro
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    security_opt:
+      - no-new-privileges:true
