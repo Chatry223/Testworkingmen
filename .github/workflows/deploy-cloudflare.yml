@@ -56,12 +56,7 @@ jobs:
             echo "::error::Cloudflare authorization is missing. Start with the Deploy to Cloudflare button."
             exit 1
           fi
-          if ! printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[a-fA-F0-9]{32}
-
-      - name: Remove temporary secret file
-        if: always()
-        run: rm -f .worker-secrets.generated.json
-; then
+          if ! printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[a-fA-F0-9]{32}$'; then
             echo "::error::CLOUDFLARE_ACCOUNT_ID must contain 32 hexadecimal characters."
             exit 1
           fi
