@@ -11,7 +11,8 @@ export function singBoxConfig(host, user, wsPath) {
       type: "mixed",
       tag: "local-proxy",
       listen: "127.0.0.1",
-      listen_port: 2080
+      listen_port: 2080,
+      set_system_proxy: true
     }],
     outbounds: [{
       type: "vless",
@@ -22,7 +23,8 @@ export function singBoxConfig(host, user, wsPath) {
       network: "tcp",
       tls: {
         enabled: true,
-        server_name: host
+        server_name: host,
+        alpn: ["http/1.1"]
       },
       transport: {
         type: "ws",
