@@ -47,25 +47,39 @@ The Worker protocol is TCP-only:
 - A Cloudflare API token with access to list/create D1 databases and deploy Workers
 - Written Cloudflare authorization covering this exact use, as applicable to your account
 
-## One-click GitHub deployment
+## One-click Cloudflare deployment
 
-Use the official [Deploy to Cloudflare button](https://deploy.workers.cloudflare.com/?url=https://github.com/Chatry223/Testworkingmen). Cloudflare copies the public source repository into your GitHub account and builds the copy through **Workers Builds**.
+Use the official Cloudflare Deploy flow. It creates a copy of this public repository in your GitHub account, connects it to Cloudflare Workers Builds, provisions the D1 binding, and deploys the Worker:
 
-During the setup flow, provide the three Worker secrets described in the Cloudflare bindings form:
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Chatry223/Testworkingmen)
 
-- `ADMIN_ROUTE_KEY`: a private random 64-character hexadecimal value. It is part of the private admin URL.
-- `ADMIN_TOKEN`: a separate cryptographically random value of at least 48 characters. It protects the admin API.
-- `WS_PATH`: a separate random 64-character hexadecimal value. It is part of the VLESS WebSocket endpoint.
+Sign in to GitHub and Cloudflare and approve the requested access. You do not need to create or paste a Cloudflare API token. Cloudflare manages the build credentials and automatically provisions resources declared in `wrangler.toml`, including the D1 database. The deployment updates the copied `wrangler.toml` with the provisioned D1 ID.
 
-Save all three values in a password manager before completing deployment. Cloudflare does not reveal secret values after they have been saved. Do not reuse the same value for different secrets.
+### Required runtime secrets
 
-The Deploy to Cloudflare flow automatically provisions resources declared in `wrangler.toml`, including D1, and updates the D1 database ID in the copied repository. The deploy command then applies migrations using the `DB` binding and deploys the Worker. The updated deploy script no longer requires a local `.deployment-secrets.json` file in this Cloudflare-managed build environment. For local Windows setup, the existing secure setup script still creates and uses that file.
+The Worker needs three private runtime secrets. The Deploy flow can use the declarations in `package.json` and `.dev.vars.example` to guide their configuration. Generate independent random values before deployment:
 
-**Important:** this button's automatic D1 provisioning does not explicitly request the EU jurisdiction lock. If you require D1 to be restricted to the EU jurisdiction, use the Windows setup script below, which creates D1 with `jurisdiction: eu`. Do not assume that a database created by the button is EU-jurisdiction restricted.
+```bash
+node -e "const c=require('node:crypto'); console.log('ADMIN_ROUTE_KEY='+c.randomBytes(32).toString('hex')); console.log('ADMIN_TOKEN='+c.randomBytes(48).toString('hex')); console.log('WS_PATH='+c.randomBytes(32).toString('hex'))"
+```
 
-The Deploy to Cloudflare build does not create the local `.deployment-info.txt` file or run the full live VLESS/TLS smoke test. Keep the three secret values you entered, then verify the deployed Worker and use the live smoke test from a local setup with `WORKER_URL` configured. A successful build alone is not proof that the connection works.
+Configure all three as **Worker Secrets**, not plaintext variables, and keep a private copy of the generated values. If the setup screen does not ask for them, add them in **Cloudflare Dashboard → Workers & Pages → volveedge → Settings → Variables and Secrets**, then deploy again:
 
-Keep the new GitHub repository private when possible. The copied repository is the source for future deployments; pushes to its connected branch can trigger Cloudflare Workers Builds again.
+- `ADMIN_ROUTE_KEY`: 64 hexadecimal characters; forms the private workspace URL.
+- `ADMIN_TOKEN`: at least 48 characters; use it to authenticate to the workspace.
+- `WS_PATH`: 64 hexadecimal characters; forms the private VLESS WebSocket endpoint.
+
+Cloudflare Workers Builds sets `WORKERS_CI=1`. The `npm run deploy` script detects this mode, applies D1 migrations, and runs `wrangler deploy` without expecting the local `.deployment-secrets.json` file. Existing runtime secrets are managed by Cloudflare and are not printed in build logs. Local deployments continue to use the protected `.deployment-secrets.json` created by `npm run setup`.
+
+After deployment, copy the Worker URL from the Cloudflare dashboard. Your private workspace URL is:
+
+```text
+https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/workspace/ADMIN_ROUTE_KEY/
+```
+
+Open it, expand “تنظیمات پیشرفته”, and enter `ADMIN_TOKEN`. The VLESS endpoint path is `/connect/WS_PATH`. Keep the three values private; Cloudflare does not reveal saved Worker Secret values later.
+
+A successful build/deploy log confirms publication, not end-to-end tunnel connectivity. Check `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/health` and then run the live smoke test with the private values available locally.
 
 ## One-command Windows installation
 
