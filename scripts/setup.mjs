@@ -1,10 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { spawn, spawnSync } from "node:child_process";
 import { provisionD1 } from "./provision-d1.mjs";
 
 const API_ROOT = "https://api.cloudflare.com/client/v4";
-const REPOSITORY = "Chatry223/Testworkingmen";
 
 function randomHex(bytes) {
   return randomBytes(bytes).toString("hex");
@@ -42,11 +41,21 @@ function ghIsAvailable() {
   return result.status === 0;
 }
 
-function setGitHubSecret(name, value) {
+async function currentGitHubRepository() {
+  const fromEnvironment = process.env.GITHUB_REPOSITORY || "";
+  if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fromEnvironment)) return fromEnvironment;
+  const result = spawnSync("gh", ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], {
+    encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], shell: process.platform === "win32"
+  });
+  const repository = (result.stdout || "").trim();
+  return result.status === 0 && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository) ? repository : null;
+}
+
+function setGitHubSecret(name, value, repository) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "gh",
-      ["secret", "set", name, "--repo", REPOSITORY],
+      ["secret", "set", name, "--repo", repository],
       {
         stdio: ["pipe", "ignore", "inherit"],
         shell: process.platform === "win32"
@@ -61,11 +70,11 @@ function setGitHubSecret(name, value) {
   });
 }
 
-function setGitHubVariable(name, value) {
+function setGitHubVariable(name, value, repository) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       "gh",
-      ["variable", "set", name, "--repo", REPOSITORY],
+      ["variable", "set", name, "--repo", repository],
       {
         stdio: ["pipe", "ignore", "inherit"],
         shell: process.platform === "win32"
@@ -88,6 +97,18 @@ async function configureGitHubAutoDeploy(secrets, workerUrl) {
     return;
   }
 
+  const repository = await currentGitHubRepository();
+  if (!repository) {
+    process.stdout.write("Could not identify the current GitHub repository; skipping GitHub Actions secret sync.\n");
+    return;
+  }
+  try {
+    await access(".github/workflows/deploy-cloudflare.yml");
+  } catch {
+    process.stdout.write("This repository has no Deploy Cloudflare GitHub Actions workflow; skipping GitHub Actions secret sync.\n");
+    return;
+  }
+
   const values = {
     CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,
     CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID,
@@ -99,21 +120,22 @@ async function configureGitHubAutoDeploy(secrets, workerUrl) {
   try {
     for (const [name, value] of Object.entries(values)) {
       if (!value) throw new Error(`Missing value for ${name}`);
-      await setGitHubSecret(name, value);
+      await setGitHubSecret(name, value, repository);
     }
 
     await setGitHubVariable(
       "CLOUDFLARE_D1_NAME",
-      process.env.CLOUDFLARE_D1_NAME || "volveedge"
+      process.env.CLOUDFLARE_D1_NAME || "volveedge",
+      repository
     );
     if (workerUrl.startsWith("https://")) {
-      await setGitHubVariable("WORKER_URL", workerUrl);
+      await setGitHubVariable("WORKER_URL", workerUrl, repository);
     }
 
     process.stdout.write("GitHub Actions secrets configured. Triggering the automatic deployment workflow…\n");
     const trigger = spawnSync(
       "gh",
-      ["workflow", "run", "deploy-cloudflare.yml", "--repo", REPOSITORY, "--ref", "main"],
+      ["workflow", "run", "deploy-cloudflare.yml", "--repo", repository, "--ref", "main"],
       { stdio: "inherit", shell: process.platform === "win32" }
     );
     if (trigger.status !== 0) {
@@ -146,10 +168,20 @@ async function main() {
   );
 
   let secrets;
+  let existingSecrets = null;
   try {
-    secrets = JSON.parse(await readFile(".deployment-secrets.json", "utf8"));
-  } catch {
+    existingSecrets = await readFile(".deployment-secrets.json", "utf8");
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  if (existingSecrets === null) {
     secrets = {};
+  } else {
+    try {
+      secrets = JSON.parse(existingSecrets);
+    } catch {
+      throw new Error(".deployment-secrets.json exists but is invalid JSON; refusing to rotate deployment keys automatically.");
+    }
   }
 
   if (!/^[a-f0-9]{64}$/i.test(secrets.ADMIN_ROUTE_KEY || "")) {
