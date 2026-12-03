@@ -103,7 +103,7 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: a
 fi
 
 CLIENT_HOST="$SERVER_ADDRESS"
-if [[ "$CLIENT_HOST" == *:* && "$CLIENT_HOST" != \\[ * ]]; then
+if [[ "$CLIENT_HOST" == *:* ]]; then
   CLIENT_HOST="[$CLIENT_HOST]"
 fi
 LINK="vless://$UUID@$CLIENT_HOST:$PORT?encryption=none&flow=xtls-rprx-vision&security=reality&sni=$SNI&fp=chrome&pbk=$PUBLIC_KEY&sid=$SHORT_ID&type=tcp&headerType=none#VolveEdge-REALITY"
