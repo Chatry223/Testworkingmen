@@ -25,7 +25,7 @@ async function cloudflareRequest(path, token, options = {}) {
 export async function provisionD1({
   token = process.env.CLOUDFLARE_API_TOKEN,
   accountId = process.env.CLOUDFLARE_ACCOUNT_ID,
-  databaseName = process.env.CLOUDFLARE_D1_NAME || "volveedge",
+  databaseName = process.env.CLOUDFLARE_D1_NAME || null,
   configPath = resolve("wrangler.toml")
 } = {}) {
   if (!token || token.length < 20) {
@@ -34,8 +34,11 @@ export async function provisionD1({
   if (!/^[a-f0-9]{32}$/i.test(accountId || "")) {
     throw new Error("CLOUDFLARE_ACCOUNT_ID must be the 32-character account ID.");
   }
+  const initialConfig = await readFile(configPath, "utf8");
+  const configuredDatabaseName = initialConfig.match(/^database_name\\s*=\\s*"([^"]+)"/m)?.[1];
+  databaseName = databaseName || configuredDatabaseName || "volveedge";
   if (!/^[a-zA-Z0-9_-]{1,63}$/.test(databaseName)) {
-    throw new Error("CLOUDFLARE_D1_NAME must be 1-63 letters, numbers, underscores or hyphens.");
+    throw new Error("The D1 database name must be 1-63 letters, numbers, underscores or hyphens.");
   }
 
   const accountPath = `/accounts/${accountId}`;
