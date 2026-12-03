@@ -102,6 +102,10 @@ async function configureGitHubAutoDeploy(secrets, workerUrl) {
       await setGitHubSecret(name, value);
     }
 
+    await setGitHubVariable(
+      "CLOUDFLARE_D1_NAME",
+      process.env.CLOUDFLARE_D1_NAME || "volveedge"
+    );
     if (workerUrl.startsWith("https://")) {
       await setGitHubVariable("WORKER_URL", workerUrl);
     }
