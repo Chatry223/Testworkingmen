@@ -64,7 +64,7 @@ jobs:
 
       - name: Run live VLESS and TLS smoke test
         if: steps.credentials.outputs.configured == 'true'
-        run: node scripts/smoke-test.mjs
+        run: node scripts/live-check.mjs
 
       - name: Remove temporary secrets file
         if: always()
