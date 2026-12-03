@@ -245,3 +245,13 @@ test("public IPv6 literals are accepted without a DNS lookup", async () => {
     throw new Error("DNS should not be called for an IP literal");
   }), address);
 });
+
+test("rejects non-IP values returned as DNS address records", async () => {
+  await assert.rejects(
+    resolvePublic("example.org", async () => new Response(JSON.stringify({
+      Status: 0,
+      Answer: [{ type: 1, data: "attacker-controlled.example" }]
+    }), { status: 200, headers: { "content-type": "application/dns-json" } })),
+    /not publicly routable/
+  );
+});
