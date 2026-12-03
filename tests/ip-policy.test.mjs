@@ -20,8 +20,8 @@ test("blocks private, local, multicast and special IPv6 ranges", () => {
   for (const ip of [
     "::", "::1", "fc00::1", "fd12:3456::1", "fe80::1",
     "ff02::1", "2001:db8::1", "2001:10::1", "2001:20::1",
-    "2002:c000:0201::1", "64:ff9b::0808:0808",
-    "::ffff:8.8.8.8", "4000::1"
+    "2001:0::1", "2001:2::1", "2002:c000:0201::1",
+    "64:ff9b::0808:0808", "::ffff:8.8.8.8", "4000::1"
   ]) assert.equal(isBlockedIp(ip), true, ip);
 });
 
@@ -43,4 +43,11 @@ test("checks local names, invalid numeric hosts and sensitive ports", () => {
   assert.equal(isBlockedDestination("example.com", 443), false);
   assert.equal(isBlockedDestination("999.1.1.1", 443), true);
   assert.equal(isBlockedDestination("example.com", 0), true);
+});
+
+test("allows valid public IPv6 literals while rejecting local IPv6 literals", () => {
+  assert.equal(isBlockedDestination("2606:4700:4700::1111", 443), false);
+  assert.equal(isBlockedDestination("2001:4860:4860::8888", 443), false);
+  assert.equal(isBlockedDestination("::1", 443), true);
+  assert.equal(isBlockedDestination("fe80::1", 443), true);
 });
